@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LearnExpress · Teacher</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="LearnExpress home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>
+      <span class="brand-name">LearnExpress</span>
+    </a>
+    <nav class="nav">
+      <a href="/student">Student</a>
+      <a href="/teacher" aria-current="page">Teacher</a>
+      <span id="mode-badge" class="badge">…</span>
+    </nav>
+  </header>
+
+  <main class="container wide">
+    <section class="page-head">
+      <p class="eyebrow">Teacher</p>
+      <h1>See who really understood</h1>
+      <p class="lead">Students explain by voice and answer one follow-up each. You see the ideas they explained, the ideas the class missed, and you give the final marks.</p>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button id="tab-results" role="tab" aria-selected="true" aria-controls="panel-results" type="button">Class results</button>
+      <button id="tab-new" role="tab" aria-selected="false" aria-controls="panel-new" type="button">New assignment</button>
+    </div>
+
+    <section id="panel-results" role="tabpanel" aria-labelledby="tab-results">
+      <div class="card toolbar">
+        <div>
+          <label for="asg-select">Assignment</label>
+          <select id="asg-select"></select>
+        </div>
+        <div>
+          <label for="share-link">Student link</label>
+          <div class="share">
+            <input id="share-link" readonly>
+            <button id="copy-link" class="btn btn-ghost btn-sm" type="button">Copy</button>
+          </div>
+        </div>
+      </div>
+      <div id="insights" class="insights"></div>
+      <div id="submissions" class="stack"></div>
+      <p class="hint">Answers marked <span class="tag">sample</span> come pre-loaded so you can explore the dashboard. New answers appear here on their own.</p>
+    </section>
+
+    <section id="panel-new" role="tabpanel" aria-labelledby="tab-new" class="hidden">
+      <form id="builder" class="card" novalidate></form>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/voice.js"></script>
+  <script src="/js/teacher.js"></script>
+</body>
+</html>
