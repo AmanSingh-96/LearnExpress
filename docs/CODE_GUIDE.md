@@ -27,7 +27,7 @@ Ye file tumhare liye hai, Aman. Finale mein judges code ke baare mein poochenge,
 | `static/js/common.js` | Sabke kaam ke helpers: API calls, HTML banana, toast, loading overlay. |
 | `static/css/style.css` | Poora design: colours, cards, mic button, result ring. |
 | `Dockerfile`, `docker-compose.yml` | Ek command (`docker compose up`) se app chalane ke liye. |
-| `tests/test_core.py` | 24 tests. `python -m unittest -v` se chalte hain. |
+| `tests/test_core.py` | 27 tests. `python -m unittest -v` se chalte hain. |
 
 ---
 
@@ -68,7 +68,8 @@ Judges aksar poochte hain "jab student mic dabata hai tab kya hota hai?" Ye raha
 - `temperature 0.2`: answer zyada random na ho, grading consistent rahe.
 - Gemini ke liye `reasoning_effort: "low"`: model kam "sochta" hai, jaldi aur sasta reply.
 - `parse_json_block()`: AI kabhi-kabhi JSON ko ```` ``` ```` mein lapet deta hai ya pehle "Sure!" likh deta hai. Ye function pehla `{...}` dhoondh ke nikaal leta hai. JSON na mile to `LLMError`.
-- Koi bhi gadbad (timeout, galat key, internet nahi) `LLMError` banti hai, aur evaluator demo mode pe chala jaata hai. **Class kabhi atakti nahi.**
+- **Busy model:** Google kabhi "high demand" (HTTP 503) ya rate limit (429) bolta hai. Tab `chat_json()` 1 second ruk ke dobara try karta hai, phir backup model (`LLM_FALLBACK_MODEL`, default `gemini-3.7-flash`) pe jaata hai. Sab kuch 25 second ke andar.
+- Baaki gadbad (timeout, galat key, internet nahi) `LLMError` banti hai, aur evaluator demo mode pe chala jaata hai. **Class kabhi atakti nahi.**
 
 ### `learnexpress/evaluator.py` (dimaag)
 - `SYSTEM_PROMPT`: AI ko bolta hai "tum fair examiner ho, grammar/accent/language pe marks mat kaato, sirf samajh check karo, sirf JSON do."
@@ -131,7 +132,7 @@ Judges aksar poochte hain "jab student mic dabata hai tab kya hota hai?" Ye raha
 - `docker-compose.yml`: port 3000, key `.env` se (na ho to khaali = demo mode), data volume.
 
 ### `tests/test_core.py`
-- Keyword checker (English, Hindi, vague answer), marking rule, AI path (**fake AI reply** se, network nahi), AI fail hone pe fallback, JSON parsing, aur poora API flow. Judges poochein "testing ki?" to ye dikhana.
+- Keyword checker (English, Hindi, vague answer), marking rule, AI path (**fake AI reply** se, network nahi), busy model pe retry aur backup model, AI fail hone pe fallback, JSON parsing, aur poora API flow. Judges poochein "testing ki?" to ye dikhana.
 
 ---
 

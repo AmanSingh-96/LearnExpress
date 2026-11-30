@@ -132,6 +132,46 @@ class EvaluatorAITests(unittest.TestCase):
         self.assertIn("AI unavailable", result["teacherNote"])
 
 
+class BusyRetryTests(unittest.TestCase):
+    """Busy replies are retried, then a backup model is tried; other errors are not retried."""
+
+    def setUp(self):
+        settings = {"LLM_MODEL": "main-model", "LLM_FALLBACK_MODEL": "backup-model",
+                    "LLM_API_KEY": "test-key", "LLM_TIMEOUT_SECONDS": 25.0}
+        for name, value in settings.items():
+            patcher = mock.patch.object(config, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        sleeper = mock.patch.object(llm.time, "sleep")
+        sleeper.start()
+        self.addCleanup(sleeper.stop)
+
+    @staticmethod
+    def reply(status):
+        response = mock.Mock(status_code=status, text="" if status == 200 else "busy")
+        response.json.return_value = {"choices": [{"message": {"content": '{"ok": true}'}}]}
+        return response
+
+    def test_busy_model_is_retried_then_the_backup_is_used(self):
+        replies = [self.reply(503), self.reply(503), self.reply(200)]
+        with mock.patch.object(llm.requests, "post", side_effect=replies) as post:
+            self.assertEqual(llm.chat_json("system", "user"), {"ok": True})
+        models = [call.kwargs["json"]["model"] for call in post.call_args_list]
+        self.assertEqual(models, ["main-model", "main-model", "backup-model"])
+
+    def test_a_bad_key_is_not_retried(self):
+        with mock.patch.object(llm.requests, "post", return_value=self.reply(400)) as post:
+            with self.assertRaises(llm.LLMError):
+                llm.chat_json("system", "user")
+        self.assertEqual(post.call_count, 1)
+
+    def test_gives_up_when_the_backup_is_busy_too(self):
+        with mock.patch.object(llm.requests, "post", return_value=self.reply(503)) as post:
+            with self.assertRaises(llm.LLMError):
+                llm.chat_json("system", "user")
+        self.assertEqual(post.call_count, 3)
+
+
 class JsonParsingTests(unittest.TestCase):
     def test_reads_json_inside_code_fences(self):
         text = 'Sure!\n```json\n{"followUp": "Why?", "coveredIdx": [1]}\n```'

@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/AmanSingh-96/learnexpress/actions/workflows/ci.yml/badge.svg)](https://github.com/AmanSingh-96/learnexpress/actions/workflows/ci.yml)
 
+**Live demo:** https://learnexpress.onrender.com (use Google Chrome)
+
 **Voice-first assignments that show who really understood.**
 Students explain each answer by speaking, in English or Hindi. An AI examiner asks one follow-up question about what they actually said, like a mini viva. Teachers see which ideas each student explained, which ones the class missed, and they give the final marks.
 
@@ -71,7 +73,7 @@ flowchart LR
 | Needs a key | No | `LLM_API_KEY` |
 | Follow-up question | Asks about the first key idea the student skipped | Written by the AI from the student's own words |
 | Grading | Transparent keyword check (English, Hindi, Hinglish; number words; simple stemming) | AI judges each key idea; marks follow the rule above |
-| If the AI fails | — | Falls back to demo mode automatically, so a class is never stuck |
+| If the AI is busy or fails | — | Retries, then tries a backup model, then falls back to demo mode, so a class is never stuck |
 
 Speech-to-text runs in the browser with the Web Speech API, so the app needs **no speech key**.
 
@@ -86,6 +88,7 @@ All settings are environment variables. Copy `.env.example` to `.env`; Docker Co
 | `LLM_API_KEY` | empty | Key for any OpenAI-compatible chat API. Empty means demo mode. |
 | `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` | API endpoint (Gemini by default; OpenAI, Groq and others also work). |
 | `LLM_MODEL` | `gemini-3.8-flash` | Model used for follow-ups and grading. |
+| `LLM_FALLBACK_MODEL` | `gemini-3.7-flash` (with Gemini) | Backup model tried when the main one is busy (HTTP 429/5xx). |
 | `LLM_TIMEOUT_SECONDS` | `25` | How long to wait for the AI before falling back to demo mode. |
 | `PORT` | `3000` | Port the server listens on. |
 | `DATA_DIR` | `/app/data` in Docker | Where the JSON data file is kept. |
@@ -108,7 +111,7 @@ learnexpress/llm.py          small client for OpenAI-compatible APIs
 learnexpress/store.py        JSON-file database with safe writes
 learnexpress/seed_data.py    sample assignments and sample answers
 static/                 pages, styles and browser code (voice.js, student.js, teacher.js)
-tests/test_core.py      24 tests: checker, marking rule, AI path (mocked), API
+tests/test_core.py      27 tests: checker, marking rule, AI path and retries (mocked), API
 ```
 
 Run the tests without Docker:
