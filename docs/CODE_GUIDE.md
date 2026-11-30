@@ -28,7 +28,7 @@ Ye file tumhare liye hai, Aman. Finale mein judges code ke baare mein poochenge,
 | `static/css/style.css` | Poora design: blackboard (sawaal), ruled notebook (jawab), mic button, charts, heatmap. |
 | `static/fonts/` | Anek Devanagari + Kalam fonts, app khud serve karta hai (offline bhi chalein). |
 | `Dockerfile`, `docker-compose.yml` | Ek command (`docker compose up`) se app chalane ke liye. |
-| `tests/test_core.py` | 37 tests. `python -m unittest -v` se chalte hain. |
+| `tests/test_core.py` | 40 tests. `python -m unittest -v` se chalte hain. |
 
 ---
 
@@ -74,7 +74,11 @@ Judges aksar poochte hain "jab student mic dabata hai tab kya hota hai?" Ye raha
 - Gemini ke liye **thinking level**: jitna kam soche utna jaldi reply. Har model har level nahi leta: `gemini-3.8-flash` sirf low/medium/high leta hai, `gemini-3.6-flash` minimal bhi. Isliye pehle `minimal` bhejte hain; model mana kare (HTTP 400 "Thinking level MINIMAL is not supported") to usi model ko turant `low` ke saath dobara bhejte hain, aur yaad rakhte hain (`_thinking`), taaki agli baar seedha `low` jaaye.
 - `transcribe()`: audio ko `input_audio` (format `wav`) bana ke bhejta hai, prompt: "word for word, Hindi Devanagari mein / Hinglish Roman mein, technical terms jaise bole waise". Audio lamba hota hai isliye ek try ko 30 second, total 60 second milte hain.
 - `parse_json_block()`: AI kabhi-kabhi JSON ko ```` ``` ```` mein lapet deta hai ya pehle "Sure!" likh deta hai. Ye function pehla `{...}` dhoondh ke nikaal leta hai. JSON na mile to `LLMError`.
-- **Busy model:** Google kabhi "high demand" (HTTP 503) ya rate limit (429) bolta hai. Ya model 15 second mein jawab hi na de. Tab `chat_json()` backup model (`LLM_FALLBACK_MODEL`, default `gemini-3.6-flash`) se poochta hai, phir ek baar main model se dobara. Sab kuch 40 second ke andar. Koi model jawab de hi na sake (jaise 404 not found), to us sawaal ke liye wo model skip. Galat key (`KeyProblem`) pe turant ruk jaata hai.
+- **Busy model:** Google kabhi "high demand" (HTTP 503) ya rate limit (429) bolta hai. Ya model 15 second mein jawab hi na de. Tab **model ladder** chalti hai: main model (`gemini-3.8-flash`), phir backups (`LLM_FALLBACK_MODEL`, default `gemini-3.6-flash,gemini-3.5-flash-lite`), har ek ek baar. Main sirf busy tha to end mein usko ek aur try. Sab kuch 40 second ke andar.
+  - **Quota (HTTP 429):** Gemini free tier mein har model ki apni limit hoti hai (per minute aur per day, project ke hisaab se). 429 aaye to wo model kuch der ke liye **aaram** karta hai (`_cooldown`): Google jitne second bole utna, ya daily quota khatam ho to 30 minute. Tab tak agla model jawab deta hai, bina bekaar call ke.
+  - Koi model jawab de hi na sake (jaise 404), to agla. Galat key (`KeyProblem`) pe turant ruk jaata hai.
+  - Error message mein **har model ka reason** hota hai (jaise `gemini-3.8-flash: daily free quota used up; gemini-3.6-flash: ...`), taaki guess na karna pade.
+- **Transcription** pehle `LLM_TRANSCRIBE_MODEL` (default `gemini-3.5-flash-lite`, halka aur tez) se hoti hai, taaki grading wale model ka quota bache.
 - Baaki gadbad (timeout, galat key, internet nahi) `LLMError` banti hai, aur evaluator demo mode pe chala jaata hai. **Class kabhi atakti nahi.**
 
 ### `learnexpress/evaluator.py` (dimaag)
@@ -203,7 +207,10 @@ Chrome speech recognition ko internet chahiye. Mic na chale to type option hai. 
 **Q12. Lamba answer beech mein kat jaaye to?**
 Chrome chup rehne pe recognition band kar deta hai. Hum adhoora shabd bacha lete hain (`keepInterim`) aur recognition turant dobara start karte hain. Saath mein poori recording alag se chal rahi hoti hai, isliye AI transcription mein kuch nahi chhootta. Student mic dobara dabaye to naya hissa aage jud jaata hai. Ek answer max 3 minute.
 
-**Q13. Teacher isko kyun use karega?**
+**Q13. Free AI quota khatam ho gaya to?**
+Har Gemini model ka quota alag hai, isliye app ek ladder pe chalta hai: 3.8 Flash → 3.6 Flash → 3.5 Flash-Lite. Jo model 429 de, wo kuch der skip hota hai. Sab khatam ho jaayein to bhi app rukta nahi: live text aur keyword check pe chalta hai. Asli class ke liye paid key (billing) chahiye, kharcha ek answer pe ek rupaye se kam.
+
+**Q14. Teacher isko kyun use karega?**
 Wo already viva/oral quiz kar rahe hain (DU, NLSIU, Bengaluru colleges, README mein links). LearnExpress wahi kaam 60 students ke liye parallel mein karta hai, aur ek screen pe batata hai class ko kya dobara padhana hai.
 
 ---

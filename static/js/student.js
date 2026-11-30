@@ -335,7 +335,7 @@ function renderSpeakStep(kind) {
           }
         } catch (err) {
           console.warn("AI transcription unavailable, keeping the live text:", err.message);
-          toast(`${t("aiFailed")} (${err.message.slice(0, 110)})`, "warn");
+          toast(`${t("aiFailed")} (${err.message.slice(0, 220)})`, "warn");
         }
       }
     } finally {

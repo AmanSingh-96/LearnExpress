@@ -145,8 +145,9 @@ class BusyRetryTests(unittest.TestCase):
         sleeper = mock.patch.object(llm.time, "sleep")
         sleeper.start()
         self.addCleanup(sleeper.stop)
-        llm._thinking.clear()
-        self.addCleanup(llm._thinking.clear)
+        for state in (llm._thinking, llm._cooldown):
+            state.clear()
+            self.addCleanup(state.clear)
 
     @staticmethod
     def reply(status):
@@ -201,6 +202,24 @@ class BusyRetryTests(unittest.TestCase):
         self.assertEqual(levels, ["minimal", "low", "low"])  # the second question goes straight to "low"
         self.assertEqual(models, ["main-model", "main-model", "main-model"])
 
+    def test_out_of_quota_model_rests_while_the_next_one_answers(self):
+        daily = mock.Mock(status_code=429, text='[{"error": {"code": 429, "message": "You exceeded your current quota", '
+                                                '"details": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}}]')
+        replies = [daily, self.reply(200), self.reply(200)]
+        with mock.patch.object(llm.requests, "post", side_effect=replies) as post:
+            self.assertEqual(llm.chat_json("system", "user"), {"ok": True})
+            self.assertEqual(llm.chat_json("system", "next question"), {"ok": True})
+        models = [call.kwargs["json"]["model"] for call in post.call_args_list]
+        self.assertEqual(models, ["main-model", "backup-model", "backup-model"])  # no wasted call on the resting model
+
+    def test_the_error_names_every_model_that_failed(self):
+        limited = mock.Mock(status_code=429, text='{"error": {"message": "Please retry in 20s."}}')
+        with mock.patch.object(llm.requests, "post", return_value=limited):
+            with self.assertRaises(llm.LLMError) as caught:
+                llm.chat_json("system", "user")
+        self.assertIn("main-model: rate limit, retry in 20s", str(caught.exception))
+        self.assertIn("backup-model: rate limit, retry in 20s", str(caught.exception))
+
     def test_gives_up_when_the_backup_is_busy_too(self):
         with mock.patch.object(llm.requests, "post", return_value=self.reply(503)) as post:
             with self.assertRaises(llm.LLMError):
@@ -210,8 +229,17 @@ class BusyRetryTests(unittest.TestCase):
 
 class TranscribeClientTests(unittest.TestCase):
     def setUp(self):
-        llm._thinking.clear()
-        self.addCleanup(llm._thinking.clear)
+        for state in (llm._thinking, llm._cooldown):
+            state.clear()
+            self.addCleanup(state.clear)
+
+    def test_transcription_tries_the_light_model_first(self):
+        reply = mock.Mock(status_code=200, text="")
+        reply.json.return_value = {"choices": [{"message": {"content": "words"}}]}
+        with mock.patch.object(config, "LLM_TRANSCRIBE_MODEL", "light-model"), \
+                mock.patch.object(llm.requests, "post", return_value=reply) as post:
+            llm.transcribe("UklGRg==", "en-IN")
+        self.assertEqual(post.call_args.kwargs["json"]["model"], "light-model")
 
     def test_audio_is_sent_as_input_audio_wav(self):
         reply = mock.Mock(status_code=200, text="")

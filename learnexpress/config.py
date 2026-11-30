@@ -17,10 +17,16 @@ LLM_BASE_URL = os.environ.get(
     "LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"
 ).strip()
 LLM_MODEL = os.environ.get("LLM_MODEL", "gemini-3.8-flash").strip()
-# When the main model is busy (HTTP 429/5xx), one backup model is tried before
-# falling back to demo mode. Empty means: the default backup for Gemini, none otherwise.
-_DEFAULT_FALLBACK = "gemini-3.6-flash" if "generativelanguage.googleapis.com" in LLM_BASE_URL else ""
+_GEMINI = "generativelanguage.googleapis.com" in LLM_BASE_URL
+# Backup models (comma-separated), tried in order when the main model is busy, out of
+# quota or cannot answer. Each Gemini model has its own free quota. Empty means: the
+# defaults below for Gemini, none for other providers.
+_DEFAULT_FALLBACK = "gemini-3.6-flash,gemini-3.5-flash-lite" if _GEMINI else ""
 LLM_FALLBACK_MODEL = os.environ.get("LLM_FALLBACK_MODEL", "").strip() or _DEFAULT_FALLBACK
+# Model tried first for turning recorded answers into text: a light, fast model with
+# its own quota, so transcription does not use up the quota of the grading model.
+_DEFAULT_TRANSCRIBE = "gemini-3.5-flash-lite" if _GEMINI else ""
+LLM_TRANSCRIBE_MODEL = os.environ.get("LLM_TRANSCRIBE_MODEL", "").strip() or _DEFAULT_TRANSCRIBE
 LLM_TIMEOUT_SECONDS = float(os.environ.get("LLM_TIMEOUT_SECONDS", "40"))
 
 _PLACEHOLDER_HINTS = ("your", "placeholder", "changeme", "<", "xxx")

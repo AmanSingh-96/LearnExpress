@@ -3,11 +3,14 @@
 We ask the model for one JSON object and parse it defensively, because models
 sometimes wrap JSON in markdown fences or add a sentence around it.
 
-If the main model is busy, rate-limited (HTTP 429 or 5xx) or too slow, the
-same question goes to a backup model (LLM_FALLBACK_MODEL), then once more to
-the main model, all inside one time budget (LLM_TIMEOUT_SECONDS). A model that
-cannot answer at all (for example, not found) is skipped for the rest of that
-question. A wrong key stops at once, and the app falls back to its keyword check.
+Models form a ladder: the main model first, then the backups in
+LLM_FALLBACK_MODEL (comma-separated), each tried once inside one time budget
+(LLM_TIMEOUT_SECONDS). If the main model was only busy or slow, it gets one
+more try at the end. Each Gemini model has its own free quota, so a model that
+answers HTTP 429 "out of quota" is skipped for a while (for the retry time
+Google gives, or 30 minutes when the daily quota is used up) and the next model
+answers instead. A wrong key stops at once, and the app falls back to its
+keyword check. Every failed step is listed in the error, so the cause is clear.
 
 Gemini 3 models think before they answer; less thinking means a faster reply.
 Not every model accepts every thinking level (gemini-3.8-flash: low, medium,
@@ -37,6 +40,17 @@ class KeyProblem(LLMError):
     """The API key was refused: no other model or retry can help."""
 
 
+class RateLimited(BusyError):
+    """HTTP 429: this model's quota is used up for now."""
+
+    def __init__(self, message, wait_seconds):
+        super().__init__(message)
+        self.wait_seconds = wait_seconds
+
+
+_cooldown = {}  # model name -> time.monotonic() until which the model is skipped
+
+
 THINKING_LEVELS = ["minimal", "low", None]  # None: leave the model's own default
 _thinking = {}  # model name -> index into THINKING_LEVELS that the model accepts
 
@@ -46,12 +60,23 @@ TRANSCRIBE_ATTEMPT_SECONDS = 30  # a 3-minute recording takes longer than a text
 TRANSCRIBE_BUDGET_SECONDS = 60
 
 
-def _attempts():
-    """(model, seconds to wait first): main model, backup model, then main again."""
-    main, backup = config.LLM_MODEL, config.LLM_FALLBACK_MODEL
-    if not backup or backup == main:
-        return [(main, 0.0), (main, 1.0)]
-    return [(main, 0.0), (backup, 0.0), (main, 1.0)]
+def _ladder(first=None):
+    """Models to try, in order, without repeats: an optional first choice, the main model, the backups."""
+    backups = [m.strip() for m in (config.LLM_FALLBACK_MODEL or "").split(",")]
+    ladder = []
+    for model in [first, config.LLM_MODEL, *backups]:
+        if model and model not in ladder:
+            ladder.append(model)
+    return ladder
+
+
+def _quota_wait_seconds(text):
+    """How long to leave a model alone after HTTP 429."""
+    flat = text.lower().replace(" ", "").replace("_", "")
+    if "perday" in flat:
+        return 30 * 60  # daily free quota used up (it resets at midnight Pacific time)
+    match = re.search(r"retry(?:delay)?[\"':\sin]*([0-9]+(?:\.[0-9]+)?)s", flat)
+    return min(max(float(match.group(1)), 5.0), 300.0) if match else 60.0
 
 
 def chat_json(system_prompt, user_prompt):
@@ -87,33 +112,47 @@ def transcribe(wav_base64, lang):
         temperature=0.0,
         attempt_seconds=TRANSCRIBE_ATTEMPT_SECONDS,
         budget=max(config.LLM_TIMEOUT_SECONDS, TRANSCRIBE_BUDGET_SECONDS),
+        first=config.LLM_TRANSCRIBE_MODEL,
     ).strip()
     if text.startswith("```"):
         text = text.strip("`").strip()
     return text.strip().strip('"').strip()
 
 
-def _complete(messages, temperature=0.2, attempt_seconds=ATTEMPT_SECONDS, budget=None):
+def _complete(messages, temperature=0.2, attempt_seconds=ATTEMPT_SECONDS, budget=None, first=None):
     deadline = time.monotonic() + (budget or config.LLM_TIMEOUT_SECONDS)
-    last_error = LLMError("no time left for the AI call")
-    broken = set()  # models that failed for a reason a retry cannot fix
-    for model, wait in _attempts():
-        if model in broken:
-            continue
+    ladder = _ladder(first)
+    now = time.monotonic()
+    ready = [m for m in ladder if _cooldown.get(m, 0) <= now]
+    if not ready:  # every model is resting: try the one that frees up first
+        ready = [min(ladder, key=lambda m: _cooldown.get(m, 0))]
+    main = ready[0]
+    tries = [(m, 0.0) for m in ready]
+    errors = []
+    main_was_busy = False
+    retried = False
+    for index, (model, wait) in enumerate(tries):
         time.sleep(wait)
         remaining = deadline - time.monotonic()
         if remaining < 2:
+            errors.append("no time left")
             break
         try:
             return _ask(model, messages, temperature, min(attempt_seconds, remaining))
-        except BusyError as exc:
-            last_error = exc  # busy or slow: move on to the next attempt
         except KeyProblem:
             raise  # a wrong key: no model will work
+        except RateLimited as exc:
+            _cooldown[model] = time.monotonic() + exc.wait_seconds
+            errors.append(str(exc))
+        except BusyError as exc:
+            errors.append(str(exc))
+            main_was_busy = main_was_busy or model == main
         except LLMError as exc:
-            broken.add(model)  # this model cannot do it (e.g. not found): try the other one
-            last_error = exc
-    raise LLMError(str(last_error))
+            errors.append(str(exc))  # this model cannot do it (e.g. not found): try the next one
+        if index == len(tries) - 1 and main_was_busy and not retried:
+            tries.append((main, 1.0))  # busy, not broken: the first model gets one more try
+            retried = True
+    raise LLMError("; ".join(errors) or "no AI model answered")
 
 
 def _refuses_thinking_level(response):
@@ -150,6 +189,10 @@ def _ask(model, messages, temperature, timeout):
             _thinking[model] = step + 1  # e.g. gemini-3.8-flash has no "minimal": use "low"
             continue
         break
+    if response.status_code == 429:
+        wait = _quota_wait_seconds(response.text)
+        why = "daily free quota used up" if wait >= 30 * 60 else f"rate limit, retry in {wait:.0f}s"
+        raise RateLimited(f"{model}: {why}", wait)
     if response.status_code in BUSY_STATUSES:
         raise BusyError(f"{model} busy, HTTP {response.status_code}: {response.text[:120]}")
     if response.status_code != 200:

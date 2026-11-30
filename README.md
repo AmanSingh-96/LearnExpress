@@ -91,7 +91,8 @@ All settings are environment variables. Copy `.env.example` to `.env`; Docker Co
 | `LLM_API_KEY` | empty | Key for any OpenAI-compatible chat API. Empty means demo mode. |
 | `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` | API endpoint (Gemini by default; OpenAI, Groq and others also work). |
 | `LLM_MODEL` | `gemini-3.8-flash` | Model used for follow-ups and grading. |
-| `LLM_FALLBACK_MODEL` | `gemini-3.6-flash` (with Gemini) | Backup model tried when the main one is busy (HTTP 429/5xx), too slow, or cannot answer. |
+| `LLM_FALLBACK_MODEL` | `gemini-3.6-flash,gemini-3.5-flash-lite` (with Gemini) | Backup models, comma-separated, tried in order when the main one is busy, out of quota (HTTP 429), too slow, or cannot answer. A model that is out of quota is skipped for a while. |
+| `LLM_TRANSCRIBE_MODEL` | `gemini-3.5-flash-lite` (with Gemini) | Model tried first to turn recorded answers into text (fast, and its own quota), then the models above. |
 | `LLM_TIMEOUT_SECONDS` | `40` | Total time for one AI answer, retries included, before falling back to demo mode. |
 | `PORT` | `3000` | Port the server listens on. |
 | `DATA_DIR` | `/app/data` in Docker | Where the JSON data file is kept. |
@@ -115,7 +116,7 @@ learnexpress/llm.py          small client for OpenAI-compatible APIs
 learnexpress/store.py        JSON-file database with safe writes
 learnexpress/seed_data.py    sample assignments and sample answers
 static/                 pages, styles and browser code (voice.js, student.js, teacher.js)
-tests/test_core.py      37 tests: checker, marking rule, AI path, retries, thinking levels and transcription (mocked), API
+tests/test_core.py      40 tests: checker, marking rule, AI path, model ladder and quotas, thinking levels, transcription (mocked), API
 ```
 
 Run the tests without Docker:

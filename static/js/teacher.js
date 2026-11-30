@@ -314,7 +314,7 @@ function dictateButton(target, languageSelect, joiner) {
               const reply = await API.post("/api/transcribe", { audio: await rec.audioBase64(), lang });
               if (reply && reply.text && reply.text.trim()) said = reply.text.trim();
             } catch (err) {
-              toast(`Exact transcript unavailable, live text kept (${err.message.slice(0, 90)})`, "warn");
+              toast(`Exact transcript unavailable, live text kept (${err.message.slice(0, 200)})`, "warn");
             }
           }
           insert(said);
