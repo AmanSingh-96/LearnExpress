@@ -1,0 +1,19 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# app data (created at runtime)
+data/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# misc
+*.log
+*.zip
+.DS_Store
