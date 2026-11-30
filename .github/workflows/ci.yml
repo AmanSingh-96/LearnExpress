@@ -1,1 +1,41 @@
 
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+      - name: Run unit tests
+        run: .venv/bin/python -m unittest -v
+
+  docker-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start with docker compose (no keys)
+        run: docker compose up --build -d
+      - name: Wait for the health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Main screen loads
+        run: |
+          curl -fsS http://localhost:3000/ | grep -q "LearnExpress"
+          curl -fsS http://localhost:3000/student | grep -q "student.js"
+          curl -fsS http://localhost:3000/api/assignments | grep -q "Unit Step Function"
+      - name: Stop
+        if: always()
+        run: docker compose down -v
