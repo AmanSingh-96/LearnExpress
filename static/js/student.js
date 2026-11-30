@@ -31,6 +31,7 @@ const TEXT = {
     listeningPlaceholder: "Keep speaking… if the words don't appear live, they appear when you stop.",
     transcribing: "Writing down exactly what you said…",
     aiTranscript: "Written by AI from your voice. You can edit it.",
+    aiFailed: "The exact transcript didn't come back, so the live text is kept. Please check it.",
     again: "Record again",
     continue: "Continue",
     nextQuestion: "Next question",
@@ -79,6 +80,7 @@ const TEXT = {
     listeningPlaceholder: "बोलते रहिए… अगर शब्द तुरंत न दिखें, तो रुकने पर दिखेंगे।",
     transcribing: "आपने जो कहा, वो लिख रहा हूँ…",
     aiTranscript: "आपकी आवाज़ से AI ने लिखा है, आप बदल सकते हैं।",
+    aiFailed: "AI से सही ट्रांसक्रिप्ट नहीं आया, इसलिए लाइव टेक्स्ट रखा है। कृपया एक बार जाँच लें।",
     again: "दोबारा बोलिए",
     continue: "आगे बढ़िए",
     nextQuestion: "अगला सवाल",
@@ -333,6 +335,7 @@ function renderSpeakStep(kind) {
           }
         } catch (err) {
           console.warn("AI transcription unavailable, keeping the live text:", err.message);
+          toast(`${t("aiFailed")} (${err.message.slice(0, 110)})`, "warn");
         }
       }
     } finally {

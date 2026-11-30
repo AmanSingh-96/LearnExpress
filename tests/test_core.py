@@ -145,6 +145,8 @@ class BusyRetryTests(unittest.TestCase):
         sleeper = mock.patch.object(llm.time, "sleep")
         sleeper.start()
         self.addCleanup(sleeper.stop)
+        llm._thinking.clear()
+        self.addCleanup(llm._thinking.clear)
 
     @staticmethod
     def reply(status):
@@ -174,10 +176,30 @@ class BusyRetryTests(unittest.TestCase):
         self.assertEqual(models, ["main-model", "backup-model", "main-model"])
 
     def test_a_bad_key_is_not_retried(self):
-        with mock.patch.object(llm.requests, "post", return_value=self.reply(400)) as post:
-            with self.assertRaises(llm.LLMError):
+        bad_key = mock.Mock(status_code=400, text='{"error": {"message": "API key not valid. Please pass a valid API key."}}')
+        with mock.patch.object(llm.requests, "post", return_value=bad_key) as post:
+            with self.assertRaises(llm.KeyProblem):
                 llm.chat_json("system", "user")
         self.assertEqual(post.call_count, 1)
+
+    def test_a_model_that_cannot_answer_hands_over_to_the_backup(self):
+        replies = [mock.Mock(status_code=404, text="model not found"), self.reply(200)]
+        with mock.patch.object(llm.requests, "post", side_effect=replies) as post:
+            self.assertEqual(llm.chat_json("system", "user"), {"ok": True})
+        models = [call.kwargs["json"]["model"] for call in post.call_args_list]
+        self.assertEqual(models, ["main-model", "backup-model"])
+
+    def test_a_refused_thinking_level_steps_up_and_is_remembered(self):
+        refused = mock.Mock(status_code=400, text='[{"error": {"code": 400, "message": "Thinking level MINIMAL '
+                                                   'is not supported for this model. Please retry with other thinking level."}}]')
+        replies = [refused, self.reply(200), self.reply(200)]
+        with mock.patch.object(llm.requests, "post", side_effect=replies) as post:
+            self.assertEqual(llm.chat_json("system", "user"), {"ok": True})
+            self.assertEqual(llm.chat_json("system", "user again"), {"ok": True})
+        levels = [call.kwargs["json"].get("reasoning_effort") for call in post.call_args_list]
+        models = [call.kwargs["json"]["model"] for call in post.call_args_list]
+        self.assertEqual(levels, ["minimal", "low", "low"])  # the second question goes straight to "low"
+        self.assertEqual(models, ["main-model", "main-model", "main-model"])
 
     def test_gives_up_when_the_backup_is_busy_too(self):
         with mock.patch.object(llm.requests, "post", return_value=self.reply(503)) as post:
@@ -187,6 +209,10 @@ class BusyRetryTests(unittest.TestCase):
 
 
 class TranscribeClientTests(unittest.TestCase):
+    def setUp(self):
+        llm._thinking.clear()
+        self.addCleanup(llm._thinking.clear)
+
     def test_audio_is_sent_as_input_audio_wav(self):
         reply = mock.Mock(status_code=200, text="")
         reply.json.return_value = {"choices": [{"message": {"content": "u of t is zero for negative time"}}]}

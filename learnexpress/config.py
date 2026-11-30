@@ -19,7 +19,7 @@ LLM_BASE_URL = os.environ.get(
 LLM_MODEL = os.environ.get("LLM_MODEL", "gemini-3.8-flash").strip()
 # When the main model is busy (HTTP 429/5xx), one backup model is tried before
 # falling back to demo mode. Empty means: the default backup for Gemini, none otherwise.
-_DEFAULT_FALLBACK = "gemini-3.7-flash" if "generativelanguage.googleapis.com" in LLM_BASE_URL else ""
+_DEFAULT_FALLBACK = "gemini-3.6-flash" if "generativelanguage.googleapis.com" in LLM_BASE_URL else ""
 LLM_FALLBACK_MODEL = os.environ.get("LLM_FALLBACK_MODEL", "").strip() or _DEFAULT_FALLBACK
 LLM_TIMEOUT_SECONDS = float(os.environ.get("LLM_TIMEOUT_SECONDS", "40"))
 

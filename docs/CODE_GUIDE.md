@@ -28,7 +28,7 @@ Ye file tumhare liye hai, Aman. Finale mein judges code ke baare mein poochenge,
 | `static/css/style.css` | Poora design: blackboard (sawaal), ruled notebook (jawab), mic button, charts, heatmap. |
 | `static/fonts/` | Anek Devanagari + Kalam fonts, app khud serve karta hai (offline bhi chalein). |
 | `Dockerfile`, `docker-compose.yml` | Ek command (`docker compose up`) se app chalane ke liye. |
-| `tests/test_core.py` | 35 tests. `python -m unittest -v` se chalte hain. |
+| `tests/test_core.py` | 37 tests. `python -m unittest -v` se chalte hain. |
 
 ---
 
@@ -71,10 +71,10 @@ Judges aksar poochte hain "jab student mic dabata hai tab kya hota hai?" Ye raha
 ### `learnexpress/llm.py` (AI client)
 - `chat_json()`: `{LLM_BASE_URL}/chat/completions` pe POST. Ye OpenAI wala format hai, isliye Gemini, OpenAI, Groq sab chalte hain, sirf URL aur model badlo.
 - Temperature: Gemini ke liye **nahi bhejte** (default 1.0 rehta hai), kyunki Google ki Gemini 3 guide kehti hai 1.0 se kam karne pe model "looping" kar sakta hai. Dusre providers ke liye `0.2`.
-- Gemini ke liye `reasoning_effort: "minimal"`: model sabse kam "sochta" hai, isliye jaldi aur sasta reply aata hai. (`low` pe 3.8 Flash itna sochta tha ki 25 second bhi kam pad gaye.)
+- Gemini ke liye **thinking level**: jitna kam soche utna jaldi reply. Har model har level nahi leta: `gemini-3.8-flash` sirf low/medium/high leta hai, `gemini-3.6-flash` minimal bhi. Isliye pehle `minimal` bhejte hain; model mana kare (HTTP 400 "Thinking level MINIMAL is not supported") to usi model ko turant `low` ke saath dobara bhejte hain, aur yaad rakhte hain (`_thinking`), taaki agli baar seedha `low` jaaye.
 - `transcribe()`: audio ko `input_audio` (format `wav`) bana ke bhejta hai, prompt: "word for word, Hindi Devanagari mein / Hinglish Roman mein, technical terms jaise bole waise". Audio lamba hota hai isliye ek try ko 30 second, total 60 second milte hain.
 - `parse_json_block()`: AI kabhi-kabhi JSON ko ```` ``` ```` mein lapet deta hai ya pehle "Sure!" likh deta hai. Ye function pehla `{...}` dhoondh ke nikaal leta hai. JSON na mile to `LLMError`.
-- **Busy model:** Google kabhi "high demand" (HTTP 503) ya rate limit (429) bolta hai. Ya model 15 second mein jawab hi na de. Tab `chat_json()` backup model (`LLM_FALLBACK_MODEL`, default `gemini-3.7-flash`) se poochta hai, phir ek baar main model se dobara. Sab kuch 40 second ke andar.
+- **Busy model:** Google kabhi "high demand" (HTTP 503) ya rate limit (429) bolta hai. Ya model 15 second mein jawab hi na de. Tab `chat_json()` backup model (`LLM_FALLBACK_MODEL`, default `gemini-3.6-flash`) se poochta hai, phir ek baar main model se dobara. Sab kuch 40 second ke andar. Koi model jawab de hi na sake (jaise 404 not found), to us sawaal ke liye wo model skip. Galat key (`KeyProblem`) pe turant ruk jaata hai.
 - Baaki gadbad (timeout, galat key, internet nahi) `LLMError` banti hai, aur evaluator demo mode pe chala jaata hai. **Class kabhi atakti nahi.**
 
 ### `learnexpress/evaluator.py` (dimaag)
@@ -186,7 +186,7 @@ Wo MCQ ya typed answer lete hain. MCQ guess ho sakta hai, typed answer copy ho s
 Audio save nahi hota, sirf text. Chrome speech ke liye audio Google ko bhejta hai (ye hum README mein honestly likhte hain). Key ho to recording transcription ke liye AI provider ko jaati hai, par app khud audio save nahi karta. Free Gemini tier pe Google data product improve karne mein use kar sakta hai, isliye asli class ke liye paid key honi chahiye.
 
 **Q7. Kitna kharcha?**
-Har question pe 2 AI calls (follow-up + grade). Gemini 3.8 Flash ka rate abhi $0.75 input / $3.75 output per 10 lakh tokens hai (31 Dec 2026 tak intro rate, uske baad double). Ek question mein lagbhag 1,500 input + 1,000 output tokens maano to ek answer **₹1 se kam** padta hai. (Ye estimate hai, asli number logs se measure karna.)
+Har question pe 4 AI calls: 2 transcription (answer + follow-up answer), follow-up sawaal, aur grade. Gemini 3.8 Flash ka rate abhi $0.75 input / $3.75 output per 10 lakh tokens hai (31 Dec 2026 tak intro rate, uske baad double). Ek question mein lagbhag 1,500 input + 1,000 output tokens maano to ek answer **₹1 se kam** padta hai. Audio ke tokens ka rate alag ho sakta hai. (Ye estimate hai, asli number logs se measure karna.)
 
 **Q8. Scale kaise karoge?**
 JSON file → PostgreSQL, gunicorn workers badhao, login (teacher/student), college ka LMS se jodna. Code mein store ka interface chhota hai (`add_submission`, `list_submissions`...), isliye sirf `store.py` badalna padega.

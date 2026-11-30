@@ -91,7 +91,7 @@ All settings are environment variables. Copy `.env.example` to `.env`; Docker Co
 | `LLM_API_KEY` | empty | Key for any OpenAI-compatible chat API. Empty means demo mode. |
 | `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` | API endpoint (Gemini by default; OpenAI, Groq and others also work). |
 | `LLM_MODEL` | `gemini-3.8-flash` | Model used for follow-ups and grading. |
-| `LLM_FALLBACK_MODEL` | `gemini-3.7-flash` (with Gemini) | Backup model tried when the main one is busy (HTTP 429/5xx) or too slow. |
+| `LLM_FALLBACK_MODEL` | `gemini-3.6-flash` (with Gemini) | Backup model tried when the main one is busy (HTTP 429/5xx), too slow, or cannot answer. |
 | `LLM_TIMEOUT_SECONDS` | `40` | Total time for one AI answer, retries included, before falling back to demo mode. |
 | `PORT` | `3000` | Port the server listens on. |
 | `DATA_DIR` | `/app/data` in Docker | Where the JSON data file is kept. |
@@ -103,7 +103,7 @@ All settings are environment variables. Copy `.env.example` to `.env`; Docker Co
 - **Backend:** Python 3.13, Flask, Gunicorn. A small JSON-file database with atomic writes (no database server to set up).
 - **Frontend:** plain HTML, CSS and JavaScript. No build step and no framework, so pages stay small and fast on phones.
 - **Voice:** browser Web Speech API for live captions (`en-IN`, `hi-IN`) and text-to-speech; MediaRecorder records the answer, which the browser converts to 16 kHz mono WAV for the AI to transcribe; a live waveform shows the mic is hearing you.
-- **AI:** any OpenAI-compatible chat API, called with a strict JSON reply format and checked before use. With Gemini, the app keeps Google's default temperature, as Google advises for Gemini 3 models.
+- **AI:** any OpenAI-compatible chat API, called with a strict JSON reply format and checked before use. With Gemini, the app keeps Google's default temperature, as Google advises for Gemini 3 models, and asks for the least thinking each model accepts (`minimal` where supported, otherwise `low`) so replies stay fast.
 - **Design:** questions are written on a blackboard, answers land in a ruled notebook. Fonts (Anek Devanagari, Kalam) are served by the app itself under the SIL Open Font License, so pages work offline.
 
 ```
@@ -115,7 +115,7 @@ learnexpress/llm.py          small client for OpenAI-compatible APIs
 learnexpress/store.py        JSON-file database with safe writes
 learnexpress/seed_data.py    sample assignments and sample answers
 static/                 pages, styles and browser code (voice.js, student.js, teacher.js)
-tests/test_core.py      35 tests: checker, marking rule, AI path, retries and transcription (mocked), API
+tests/test_core.py      37 tests: checker, marking rule, AI path, retries, thinking levels and transcription (mocked), API
 ```
 
 Run the tests without Docker:
