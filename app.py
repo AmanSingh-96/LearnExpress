@@ -6,13 +6,20 @@ Run:     python app.py   (or: docker compose up)
 """
 from flask import Flask, jsonify, request, send_from_directory
 
-from learnexpress import config, evaluator, store
+import base64
+import binascii
+
+from learnexpress import config, evaluator, llm, store
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.json.ensure_ascii = False  # keep Hindi readable in API responses
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # room for a few minutes of recorded audio
 store.init()
 
 LANGUAGES = {"en-IN", "hi-IN"}
+INPUT_MODES = {"voice", "edited", "typed"}
+INPUT_FLAGS = {"edited": "Edited after speaking", "typed": "Typed, not spoken"}
+MAX_AUDIO_BYTES = 12 * 1024 * 1024  # about 6 minutes of 16 kHz mono WAV
 
 
 def error(message, status=400):
@@ -52,7 +59,12 @@ def teacher_page():
 @app.get("/api/health")
 def health():
     ai = config.ai_enabled()
-    return jsonify({"ok": True, "mode": "ai" if ai else "demo", "model": config.LLM_MODEL if ai else None})
+    return jsonify({
+        "ok": True,
+        "mode": "ai" if ai else "demo",
+        "model": config.LLM_MODEL if ai else None,
+        "transcription": "ai" if ai else "browser",
+    })
 
 
 @app.get("/api/assignments")
@@ -123,6 +135,29 @@ def followup():
     return jsonify(evaluator.make_followup(assignment["questions"][index], answer, lang))
 
 
+@app.post("/api/transcribe")
+def transcribe():
+    """AI transcription of a recorded answer. Without a key the browser's live text is used."""
+    if not config.ai_enabled():
+        return error("AI transcription needs LLM_API_KEY; the browser's live text is used instead.", 409)
+    body = request.get_json(silent=True) or {}
+    audio = str(body.get("audio") or "")
+    lang = body.get("lang") if body.get("lang") in LANGUAGES else "en-IN"
+    if not audio:
+        return error("No audio received.")
+    try:
+        size = len(base64.b64decode(audio, validate=True))
+    except (binascii.Error, ValueError):
+        return error("The audio could not be read.")
+    if size > MAX_AUDIO_BYTES:
+        return error("The recording is too long. Please keep each answer under 5 minutes.")
+    try:
+        text = llm.transcribe(audio, lang)
+    except llm.LLMError as exc:
+        return error(f"AI transcription failed: {exc}", 502)
+    return jsonify({"text": text[:5000], "mode": "ai"})
+
+
 @app.post("/api/submissions")
 def submit():
     body = request.get_json(silent=True) or {}
@@ -153,12 +188,19 @@ def submit():
         answers.append({
             "answer": answer,
             "answerSeconds": seconds_field(item.get("answerSeconds")),
+            "answerInput": item.get("answerInput") if item.get("answerInput") in INPUT_MODES else "voice",
             "followUp": text_field(item.get("followUp"), 300),
             "followUpAnswer": text_field(item.get("followUpAnswer"), 5000),
             "followUpSeconds": seconds_field(item.get("followUpSeconds")),
+            "followUpInput": item.get("followUpInput") if item.get("followUpInput") in INPUT_MODES else "voice",
         })
 
     graded, ai_score, mode = evaluator.grade_submission(assignment, answers, lang)
+    for item, given_item in zip(graded, answers):
+        # Teachers see how each answer was given: spoken, spoken then edited, or typed.
+        item["answerInput"], item["followUpInput"] = given_item["answerInput"], given_item["followUpInput"]
+        extra = [INPUT_FLAGS[m] for m in (given_item["answerInput"], given_item["followUpInput"]) if m in INPUT_FLAGS]
+        item["result"]["flags"] = list(dict.fromkeys(item["result"]["flags"] + extra))[:6]
     submission = {
         "id": store.new_id("sub"),
         "assignmentId": assignment["id"],

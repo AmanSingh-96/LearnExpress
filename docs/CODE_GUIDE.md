@@ -21,13 +21,14 @@ Ye file tumhare liye hai, Aman. Finale mein judges code ke baare mein poochenge,
 | `learnexpress/keyword_check.py` | Demo mode ka checker. Bina AI ke English, Hindi, Hinglish answer check karta hai. |
 | `learnexpress/store.py` | JSON file database. Assignments aur submissions save karta hai. |
 | `learnexpress/seed_data.py` | 3 sample assignments + 4 sample students, taaki dashboard khaali na dikhe. |
-| `static/js/voice.js` | Mic se bolna (speech to text) aur sawaal padh ke sunana (text to speech). |
-| `static/js/student.js` | Student wali screens: naam, answer, follow-up, result. |
-| `static/js/teacher.js` | Teacher dashboard: class results, final marks, naya assignment (voice se bhi). |
+| `static/js/voice.js` | Mic: live text (Chrome), poori recording (AI transcription ke liye), waveform, aur sawaal padh ke sunana. |
+| `static/js/student.js` | Student wali screens: naam, answer, follow-up, result, "Learn from this" aur practice. |
+| `static/js/teacher.js` | Teacher dashboard: score spread chart, heatmap, final marks, CSV download, naya assignment (voice se bhi). |
 | `static/js/common.js` | Sabke kaam ke helpers: API calls, HTML banana, toast, loading overlay. |
-| `static/css/style.css` | Poora design: colours, cards, mic button, result ring. |
+| `static/css/style.css` | Poora design: blackboard (sawaal), ruled notebook (jawab), mic button, charts, heatmap. |
+| `static/fonts/` | Anek Devanagari + Kalam fonts, app khud serve karta hai (offline bhi chalein). |
 | `Dockerfile`, `docker-compose.yml` | Ek command (`docker compose up`) se app chalane ke liye. |
-| `tests/test_core.py` | 27 tests. `python -m unittest -v` se chalte hain. |
+| `tests/test_core.py` | 35 tests. `python -m unittest -v` se chalte hain. |
 
 ---
 
@@ -36,8 +37,12 @@ Ye file tumhare liye hai, Aman. Finale mein judges code ke baare mein poochenge,
 Judges aksar poochte hain "jab student mic dabata hai tab kya hota hai?" Ye raha step by step:
 
 1. **Page khulta hai.** `student.html` teen JS files load karta hai: `common.js`, `voice.js`, `student.js`. `student.js` ka `renderStart()` server se `GET /api/assignments` maang ke assignment list dikhata hai.
-2. **Student mic dabata hai.** `voice.js` ka `createRecorder()` Chrome ka `SpeechRecognition` start karta hai (`en-IN` ya `hi-IN`). Chrome audio ko Google ke speech service pe bhej ke text wapas deta hai. Har naya shabd `onresult` event mein aata hai aur screen pe live dikhta hai.
-3. **Chrome beech mein ruk jaata hai** (chup rehne pe). Isliye `onend` mein hum check karte hain: agar student ne stop nahi dabaya (`wanted` true hai), to recognition dobara start kar dete hain. Isse lamba answer bhi poora record hota hai.
+2. **Student mic dabata hai.** `voice.js` ka `createRecorder()` do kaam ek saath karta hai:
+   - Chrome ka `SpeechRecognition` (`en-IN` ya `hi-IN`) live text deta hai, jo bolte-bolte notebook mein dikhta hai.
+   - AI key ho to `MediaRecorder` **poori awaaz record** karta hai, aur `AnalyserNode` se waveform hilta hai.
+3. **Chrome beech mein ruk jaata hai** (chup rehne pe). `onend` mein jo adhoora shabd tha (`interimText`) use bacha lete hain (`keepInterim`), aur agar student ne stop nahi dabaya (`wanted` true) to recognition dobara start. Isse lamba answer bhi nahi katta.
+3a. **Stop dabaya.** `onStop` → `finishPiece()`: pehle live text box mein, phir recording ko browser hi 16 kHz mono WAV banata hai (`toWavBase64`) aur `POST /api/transcribe` bhejta hai. Server `llm.transcribe()` se Gemini ko audio deta hai aur **word-for-word** text aata hai (Hinglish, `u(t)`, `PN junction` jaise terms bhi). Wo text box mein aa jaata hai, "Written by AI" badge ke saath. AI fail ho to live text hi rehta hai. Student koi bhi shabd theek kar sakta hai. Mic dobara dabaya to naya hissa **aage jud jaata hai**.
+3b. **Honesty flag.** Student ne type kiya (bola nahi) ya bolne ke baad edit kiya, to `answerInput` = `typed` / `edited` jaata hai, aur teacher ko flag dikhta hai.
 4. **Continue dabaya.** `student.js` `POST /api/followup` bhejta hai: assignment id, question number, answer ka text, language.
 5. **Server pe** `app.py` ka `followup()` checks karta hai (assignment hai? answer khaali to nahi?), phir `evaluator.make_followup()` ko bulata hai.
    - **AI mode:** `_ai_followup()` prompt banata hai (sawaal + marking guide + student ka answer) aur `llm.chat_json()` se AI ko bhejta hai. AI ek chhota follow-up sawaal aur covered ideas ki list JSON mein deta hai.
@@ -65,10 +70,11 @@ Judges aksar poochte hain "jab student mic dabata hai tab kya hota hai?" Ye raha
 
 ### `learnexpress/llm.py` (AI client)
 - `chat_json()`: `{LLM_BASE_URL}/chat/completions` pe POST. Ye OpenAI wala format hai, isliye Gemini, OpenAI, Groq sab chalte hain, sirf URL aur model badlo.
-- `temperature 0.2`: answer zyada random na ho, grading consistent rahe.
-- Gemini ke liye `reasoning_effort: "low"`: model kam "sochta" hai, jaldi aur sasta reply.
+- Temperature: Gemini ke liye **nahi bhejte** (default 1.0 rehta hai), kyunki Google ki Gemini 3 guide kehti hai 1.0 se kam karne pe model "looping" kar sakta hai. Dusre providers ke liye `0.2`.
+- Gemini ke liye `reasoning_effort: "minimal"`: model sabse kam "sochta" hai, isliye jaldi aur sasta reply aata hai. (`low` pe 3.8 Flash itna sochta tha ki 25 second bhi kam pad gaye.)
+- `transcribe()`: audio ko `input_audio` (format `wav`) bana ke bhejta hai, prompt: "word for word, Hindi Devanagari mein / Hinglish Roman mein, technical terms jaise bole waise". Audio lamba hota hai isliye ek try ko 30 second, total 60 second milte hain.
 - `parse_json_block()`: AI kabhi-kabhi JSON ko ```` ``` ```` mein lapet deta hai ya pehle "Sure!" likh deta hai. Ye function pehla `{...}` dhoondh ke nikaal leta hai. JSON na mile to `LLMError`.
-- **Busy model:** Google kabhi "high demand" (HTTP 503) ya rate limit (429) bolta hai. Tab `chat_json()` 1 second ruk ke dobara try karta hai, phir backup model (`LLM_FALLBACK_MODEL`, default `gemini-3.7-flash`) pe jaata hai. Sab kuch 25 second ke andar.
+- **Busy model:** Google kabhi "high demand" (HTTP 503) ya rate limit (429) bolta hai. Ya model 15 second mein jawab hi na de. Tab `chat_json()` backup model (`LLM_FALLBACK_MODEL`, default `gemini-3.7-flash`) se poochta hai, phir ek baar main model se dobara. Sab kuch 40 second ke andar.
 - Baaki gadbad (timeout, galat key, internet nahi) `LLMError` banti hai, aur evaluator demo mode pe chala jaata hai. **Class kabhi atakti nahi.**
 
 ### `learnexpress/evaluator.py` (dimaag)
@@ -110,19 +116,29 @@ Judges aksar poochte hain "jab student mic dabata hai tab kya hota hai?" Ye raha
 - `toast()`, `busy()`, `ideaTitle()`, `showModeBadge()` (top right "Demo mode" / "AI examiner on").
 
 ### `static/js/voice.js`
-- `createRecorder()`: `continuous = true` (lamba bolne do), `interimResults = true` (bolte-bolte text dikhao).
-- Errors ka saaf message: mic blocked, internet nahi.
+- `createRecorder({ lang, onChange, onLevel, onStop, record })`: `continuous = true` (lamba bolne do), `interimResults = true` (bolte-bolte text dikhao). Har `start()` ek naya "piece" hai: `text()` aur audio sirf us piece ke, `seconds()` sab pieces ka total.
+- `onStop(done)`: student ne stop dabaya, 3 minute poore hue, ya mic blocked hua, teeno case mein chalta hai. `reset()` ("Record again") pe nahi.
+- `session` counter: "Record again" ke baad purani recording der se aaye to bhi ignore hoti hai.
+- `toWavBase64()`: webm/opus recording → `OfflineAudioContext` se 16 kHz mono → 16-bit WAV → base64. 1 minute ≈ 1.9 MB.
+- Errors ka saaf message: mic blocked, internet nahi ("Your voice is still being recorded" agar live text ruk gaya par recording chal rahi hai).
 - `waitUntilStopped()`: Stop dabane ke baad Chrome aakhri shabd thoda der se deta hai. Ye 1.5 second tak wait karta hai taaki aakhri shabd na kate.
 - `speak()`: sawaal ko sahi language ki awaaz mein padhta hai. `stopSpeaking()` mic start hote hi awaaz band karta hai, warna mic khud ki awaaz record kar leta.
 
 ### `static/js/student.js`
 - `TEXT` mein har line English aur Hindi dono mein. Student "Hindi" chune to **poori screen** Hindi ho jaati hai, sirf answer nahi.
 - Screens: `renderStart` → `renderSpeakStep("main")` → `askFollowUp` → `renderSpeakStep("followup")` → `submitAll` → `renderResult`.
-- Mic kaam na kare to "Mic not working? Type instead" box. Koi student atakna nahi chahiye.
+- Answer box ek notebook jaisa hai (lines + red margin). Mic kaam na kare to student seedha type kar sakta hai, koi atakna nahi chahiye (bas teacher ko "typed" flag dikhega).
 - Next button submit ke dauraan disabled rehta hai (double submit nahi hoga).
+- **Result page = Learner mode:** "Learn from this" mein miss hue ideas aur unka example phrase (teacher ke key idea se, Hindi student ko Hindi phrase), aur "Practise this again" se wahi sawaal dobara.
 
 ### `static/js/teacher.js`
-- **Class results tab:** assignment chuno, student link copy karo, insights dekho, har student ka card kholo (transcript, follow-up, ideas, flags), final marks + note save karo.
+- **Class results tab:** assignment chuno, student link copy karo, phir:
+  - 4 KPI tiles (answers, average, % clear, "need help" count),
+  - **Score spread** bar chart (0–2.5, 2.5–5, 5–7.5, 7.5–10),
+  - **Ideas the class missed most** (meter ke saath),
+  - **Who understood what** heatmap: har student × har key idea, ✓ / ½ / ✗ (sirf colour nahi, symbol bhi, colour-blind ke liye),
+  - **Download marks (CSV)**: Excel mein khulta hai (BOM ki wajah se Hindi naam bhi sahi),
+  - har student ka card (answer kaise diya: spoken / edited / typed, follow-up, ideas, flags), final marks + note.
 - **New assignment tab:** questions aur key ideas **Dictate** button se bol ke likh sakte ho. Teacher ka bhi time bachta hai.
 - Har 8 second mein naye answers khud aa jaate hain. Khule hue cards dobara render nahi hote (`signature` check), taaki teacher type kar raha ho to kuch gayab na ho.
 
@@ -140,10 +156,10 @@ Judges aksar poochte hain "jab student mic dabata hai tab kya hota hai?" Ye raha
 
 | Decision | Fayda | Nuksaan / aage kya |
 |---|---|---|
-| Browser ka Web Speech API | Free, koi key nahi, Hindi + Indian English support | Sirf Chrome; internet chahiye; audio Google ke speech service pe jaata hai. Aage: Whisper/Sarvam jaisa server-side STT |
+| Live text: browser ka Web Speech API; final text: AI transcription | Live feedback free; final text accurate (Hinglish, technical terms); ek hi key | Chrome chahiye; internet chahiye; audio Google/AI provider ke paas jaata hai. Aage: Sarvam jaisa Indian STT model |
 | Demo mode (keyword check) | Rule: app bina key ke chalna chahiye. AI down ho to bhi class chalti rahe | AI jitna smart nahi; synonyms ke liye teacher ko phrases dene padte hain |
 | AI judges ideas, rule decides marks | Transparent, consistent, prompt-injection se safe | AI ka idea-judgement galat ho sakta hai, isliye final marks teacher ke haath mein |
-| JSON file DB | Zero setup, ek command mein chalta hai | Ek hi server process. College scale pe PostgreSQL |
+| JSON file DB | Zero setup, ek command mein chalta hai | Ek hi server process. Bade scale pe PostgreSQL |
 | Plain JS, no React | Build step nahi, halka, phone pe fast | Bada app banane pe framework lagega |
 | Key idea title vs phrases | Student ko hint milta hai par answer nahi | Teacher ko thoda likhna padta hai (Dictate se easy) |
 
@@ -157,8 +173,8 @@ Pehla answer padh sakta hai, par follow-up uske **bole hue answer** pe banta hai
 **Q2. AI galat grade kare to?**
 Teen safety nets: (1) marks rule se bante hain, AI rule se zyada nahi de sakta; (2) teacher ko har idea ka covered/missed dikhta hai, kyun mila wo bhi; (3) final marks teacher deta hai. AI sirf guide hai.
 
-**Q3. Hindi speech recognition kitna accurate hai?**
-Chrome `hi-IN` support karta hai. Hum grammar/spelling pe marks nahi kaat-te, sirf ideas dekhte hain, isliye chhoti galtiyon se farak kam padta hai. Mic fail ho to type karne ka option hai.
+**Q3. Hindi / Hinglish speech recognition kitna accurate hai?**
+Do layer hain. Bolte waqt Chrome ka live text dikhta hai (feedback ke liye, kabhi-kabhi galat shabd). Stop dabate hi poori recording AI ko jaati hai jo **word for word** likhta hai: Hinglish, Hindi Devanagari mein, aur `u(t)`, `PN junction` jaise terms jaise bole gaye. Phir bhi galti ho to student khud theek kar sakta hai (teacher ko "edited" dikhega). Aur hum grammar/spelling pe marks nahi kaat-te, sirf ideas dekhte hain.
 
 **Q4. Bina API key ke kya hota hai?**
 Demo mode: transparent keyword check. Poora flow chalta hai. Key daalo to AI examiner on, aur AI fail ho to apne aap demo mode.
@@ -167,7 +183,7 @@ Demo mode: transparent keyword check. Poora flow chalta hai. Key daalo to AI exa
 Wo MCQ ya typed answer lete hain. MCQ guess ho sakta hai, typed answer copy ho sakta hai. Yahan student **apne shabdon mein bolta hai** aur **follow-up** usi pe aata hai. Aur weak English wala student Hindi mein samjha sakta hai.
 
 **Q6. Privacy?**
-Audio save nahi hota, sirf text. Chrome speech ke liye audio Google ko bhejta hai (ye hum README mein honestly likhte hain). Free Gemini tier pe Google data product improve karne mein use kar sakta hai, isliye asli college deployment paid tier pe hona chahiye.
+Audio save nahi hota, sirf text. Chrome speech ke liye audio Google ko bhejta hai (ye hum README mein honestly likhte hain). Key ho to recording transcription ke liye AI provider ko jaati hai, par app khud audio save nahi karta. Free Gemini tier pe Google data product improve karne mein use kar sakta hai, isliye asli class ke liye paid key honi chahiye.
 
 **Q7. Kitna kharcha?**
 Har question pe 2 AI calls (follow-up + grade). Gemini 3.8 Flash ka rate abhi $0.75 input / $3.75 output per 10 lakh tokens hai (31 Dec 2026 tak intro rate, uske baad double). Ek question mein lagbhag 1,500 input + 1,000 output tokens maano to ek answer **₹1 se kam** padta hai. (Ye estimate hai, asli number logs se measure karna.)
@@ -184,7 +200,10 @@ Bolna likhne se tez hai, aur bol ke samjhana hi asli test hai: viva isi liye hot
 **Q11. Internet nahi hai to?**
 Chrome speech recognition ko internet chahiye. Mic na chale to type option hai. Server local network pe bhi chal sakta hai (`docker compose up`), par mic ke liye HTTPS ya localhost chahiye.
 
-**Q12. Teacher isko kyun use karega?**
+**Q12. Lamba answer beech mein kat jaaye to?**
+Chrome chup rehne pe recognition band kar deta hai. Hum adhoora shabd bacha lete hain (`keepInterim`) aur recognition turant dobara start karte hain. Saath mein poori recording alag se chal rahi hoti hai, isliye AI transcription mein kuch nahi chhootta. Student mic dobara dabaye to naya hissa aage jud jaata hai. Ek answer max 3 minute.
+
+**Q13. Teacher isko kyun use karega?**
 Wo already viva/oral quiz kar rahe hain (DU, NLSIU, Bengaluru colleges, README mein links). LearnExpress wahi kaam 60 students ke liye parallel mein karta hai, aur ek screen pe batata hai class ko kya dobara padhana hai.
 
 ---
@@ -204,7 +223,7 @@ docker compose down -v           # data bhi mitana (sample data wapas aa jaayega
 | `permission denied ... docker.sock` | `sudo docker compose up --build`, ya user ko `docker` group mein daalo |
 | Mic button dabane pe "Microphone is blocked" | Address bar mein lock icon → Microphone → Allow → page reload |
 | "Voice typing needs internet" | Internet check karo; Chrome speech ke liye online hona zaroori hai |
-| Firefox mein mic nahi | Chrome use karo, ya "Type instead" |
+| Firefox mein mic nahi | Chrome use karo, ya answer box mein type karo (teacher ko "typed" flag dikhega) |
 | Phone pe `http://192.168.x.x:3000` se mic nahi | HTTPS chahiye. Live link (Render) use karo |
 
 Bina Docker ke (development):

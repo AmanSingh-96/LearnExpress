@@ -16,7 +16,7 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai/}
       LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
       LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}
-      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-25}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-40}
     volumes:
       - learnexpress-data:/app/data
     restart: unless-stopped

@@ -152,12 +152,26 @@ class BusyRetryTests(unittest.TestCase):
         response.json.return_value = {"choices": [{"message": {"content": '{"ok": true}'}}]}
         return response
 
-    def test_busy_model_is_retried_then_the_backup_is_used(self):
-        replies = [self.reply(503), self.reply(503), self.reply(200)]
+    def test_busy_main_model_hands_over_to_the_backup(self):
+        replies = [self.reply(503), self.reply(200)]
         with mock.patch.object(llm.requests, "post", side_effect=replies) as post:
             self.assertEqual(llm.chat_json("system", "user"), {"ok": True})
         models = [call.kwargs["json"]["model"] for call in post.call_args_list]
-        self.assertEqual(models, ["main-model", "main-model", "backup-model"])
+        self.assertEqual(models, ["main-model", "backup-model"])
+
+    def test_a_slow_model_counts_as_busy(self):
+        replies = [llm.requests.Timeout(), self.reply(200)]
+        with mock.patch.object(llm.requests, "post", side_effect=replies) as post:
+            self.assertEqual(llm.chat_json("system", "user"), {"ok": True})
+        self.assertEqual(post.call_args_list[0].kwargs["timeout"], llm.ATTEMPT_SECONDS)
+        self.assertEqual(post.call_args_list[1].kwargs["json"]["model"], "backup-model")
+
+    def test_a_broken_backup_gives_the_main_model_one_more_try(self):
+        replies = [self.reply(503), self.reply(404), self.reply(200)]
+        with mock.patch.object(llm.requests, "post", side_effect=replies) as post:
+            self.assertEqual(llm.chat_json("system", "user"), {"ok": True})
+        models = [call.kwargs["json"]["model"] for call in post.call_args_list]
+        self.assertEqual(models, ["main-model", "backup-model", "main-model"])
 
     def test_a_bad_key_is_not_retried(self):
         with mock.patch.object(llm.requests, "post", return_value=self.reply(400)) as post:
@@ -170,6 +184,37 @@ class BusyRetryTests(unittest.TestCase):
             with self.assertRaises(llm.LLMError):
                 llm.chat_json("system", "user")
         self.assertEqual(post.call_count, 3)
+
+
+class TranscribeClientTests(unittest.TestCase):
+    def test_audio_is_sent_as_input_audio_wav(self):
+        reply = mock.Mock(status_code=200, text="")
+        reply.json.return_value = {"choices": [{"message": {"content": "u of t is zero for negative time"}}]}
+        with mock.patch.object(llm.requests, "post", return_value=reply) as post:
+            text = llm.transcribe("UklGRg==", "en-IN")
+        self.assertEqual(text, "u of t is zero for negative time")
+        content = post.call_args.kwargs["json"]["messages"][0]["content"]
+        self.assertEqual(content[1]["type"], "input_audio")
+        self.assertEqual(content[1]["input_audio"]["format"], "wav")
+
+    def test_a_long_recording_gets_more_time_than_a_text_reply(self):
+        reply = mock.Mock(status_code=200, text="")
+        reply.json.return_value = {"choices": [{"message": {"content": "words"}}]}
+        with mock.patch.object(config, "LLM_TIMEOUT_SECONDS", 40.0), \
+                mock.patch.object(llm.requests, "post", return_value=reply) as post:
+            llm.transcribe("UklGRg==", "hi-IN")
+        self.assertEqual(post.call_args.kwargs["timeout"], llm.TRANSCRIBE_ATTEMPT_SECONDS)
+
+    def test_gemini_keeps_its_default_temperature(self):
+        reply = mock.Mock(status_code=200, text="")
+        reply.json.return_value = {"choices": [{"message": {"content": '{"ok": true}'}}]}
+        gemini = "https://generativelanguage.googleapis.com/v1beta/openai/"
+        with mock.patch.object(config, "LLM_BASE_URL", gemini), \
+                mock.patch.object(llm.requests, "post", return_value=reply) as post:
+            llm.chat_json("system", "user")
+        payload = post.call_args.kwargs["json"]
+        self.assertNotIn("temperature", payload)  # Google: below 1.0 can cause looping
+        self.assertEqual(payload["reasoning_effort"], "minimal")
 
 
 class JsonParsingTests(unittest.TestCase):
@@ -240,6 +285,34 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.post("/api/assignments", {"title": "", "questions": []}).status_code, 400)
         bad = self.post("/api/assignments", {"title": "X", "questions": [{"text": "Q", "keyPoints": []}]})
         self.assertEqual(bad.status_code, 400)
+
+    def test_transcription_needs_a_key(self):
+        response = self.post("/api/transcribe", {"audio": "UklGRg==", "lang": "en-IN"})
+        self.assertEqual(response.status_code, 409)
+
+    def test_transcription_with_ai(self):
+        with mock.patch.object(config, "ai_enabled", return_value=True), \
+                mock.patch.object(llm, "transcribe", return_value="spoken words") as transcribe:
+            ok = self.post("/api/transcribe", {"audio": "UklGRg==", "lang": "hi-IN"})
+            bad = self.post("/api/transcribe", {"audio": "not base64!", "lang": "en-IN"})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.get_json()["text"], "spoken words")
+        self.assertEqual(transcribe.call_args.args[1], "hi-IN")
+        self.assertEqual(bad.status_code, 400)
+
+    def test_typed_answers_are_flagged_for_the_teacher(self):
+        assignment = self.first_assignment()
+        sub = self.post("/api/submissions", {
+            "assignmentId": assignment["id"], "studentName": "Typist", "lang": "en-IN",
+            "answers": [{"questionIndex": 0, "answer": "u(t) is zero when t is negative and one when t is positive.",
+                         "answerInput": "typed", "followUp": "Why?", "followUpAnswer": "It jumps at zero.",
+                         "followUpInput": "edited"}],
+        })
+        self.assertEqual(sub.status_code, 201)
+        item = sub.get_json()["answers"][0]
+        self.assertEqual(item["answerInput"], "typed")
+        self.assertIn("Typed, not spoken", item["result"]["flags"])
+        self.assertIn("Edited after speaking", item["result"]["flags"])
 
     def test_unknown_things_return_json_404(self):
         response = self.client.get("/api/assignments/nope")

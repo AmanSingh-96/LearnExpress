@@ -119,12 +119,20 @@ function formatSeconds(total) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/* Server status, fetched once per page: { mode: "ai" | "demo", model, transcription }. null = offline. */
+let healthRequest = null;
+function getHealth() {
+  if (!healthRequest) healthRequest = API.get("/api/health").catch(() => null);
+  return healthRequest;
+}
+
 /* Header badge: tells users (and judges) whether the AI examiner or demo mode is running. */
 async function showModeBadge() {
   const badge = $("#mode-badge");
   if (!badge) return;
   try {
-    const health = await API.get("/api/health");
+    const health = await getHealth();
+    if (!health) throw new Error("offline");
     if (health.mode === "ai") {
       badge.textContent = "AI examiner on";
       badge.title = `Model: ${health.model}`;

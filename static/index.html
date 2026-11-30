@@ -6,7 +6,8 @@
   <title>LearnExpress · Don’t write it. Express it.</title>
   <meta name="description" content="Voice-first assignments: students explain answers by speaking, an AI examiner asks a follow-up, teachers see who really understood.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -21,46 +22,110 @@
     </nav>
   </header>
 
-  <main class="container">
-    <section class="hero page-head">
-      <p class="eyebrow">India Runs on Voice · Inclusive education</p>
-      <h1>Don’t write it. <span>Express it.</span></h1>
-      <p class="lead">Assignments that prove understanding. Students explain each answer by speaking, in English or हिंदी. An AI examiner asks a follow-up on what they actually said. Teachers see who really understood, and which idea the class missed.</p>
+  <section class="hero-band">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">India Runs on Voice, Inclusive education theme</p>
+        <h1 class="hero-title">Don’t write it.<br>Express it.</h1>
+        <p class="hero-lead">Students explain each answer out loud, in English, Hindi or Hinglish. An AI examiner asks one follow-up about what they said. Teachers see who understood, idea by idea.</p>
+        <div class="cta-row">
+          <a class="btn btn-chalk btn-lg" href="/student">Answer an assignment</a>
+          <a class="btn btn-outline-chalk btn-lg" href="/teacher">Open the teacher dashboard</a>
+        </div>
+        <p class="hero-note">No sign-up. Works in Google Chrome on a laptop or an Android phone.</p>
+      </div>
 
-      <div class="role-cards">
-        <a class="role-card" href="/student">
-          <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>
-          <h2>I'm a student</h2>
-          <p class="muted">Answer by speaking, in your own words and your own language.</p>
-          <span class="go">Start answering →</span>
-        </a>
-        <a class="role-card" href="/teacher">
-          <span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
-          <h2>I'm a teacher</h2>
-          <p class="muted">Create assignments by voice and see who really understood.</p>
-          <span class="go">Open dashboard →</span>
-        </a>
+      <figure class="viva" aria-label="Example: a student answers by voice and the AI examiner asks a follow-up">
+        <div class="viva-board">
+          <span class="viva-who">Question</span>
+          <p class="chalk">What is the unit step function u(t)? Explain its value before and after t = 0.</p>
+        </div>
+        <div class="viva-copy">
+          <span class="viva-who">Student, spoken in Hinglish, 0:48</span>
+          <div class="viva-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p>“u(t) ek signal hai jo t = 0 se pehle zero hota hai, aur t = 0 ke baad 1 ho jaata hai. Switch on hone wale input ko isi se model karte hain.”</p>
+        </div>
+        <div class="viva-board follow">
+          <span class="viva-who">AI examiner asks</span>
+          <p class="chalk">You said it becomes 1 after t = 0. So what is u(t) at t = −2?</p>
+        </div>
+        <div class="viva-verdict">
+          <span class="badge badge-ok">Clear</span>
+          <span>3 of 4 key ideas explained</span>
+          <strong>8.8/10</strong>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <main>
+    <section class="container wide landing-section">
+      <h2>One loop, four roles</h2>
+      <p class="lead">Every role is a mode of the same app, so a class can try it today.</p>
+      <ol class="loop-steps">
+        <li>
+          <h3>Student</h3>
+          <p>Explains the answer by voice, in their own words and language. Their exact words are written down for them, and they can fix any word before sending.</p>
+          <a href="/student">Answer an assignment</a>
+        </li>
+        <li>
+          <h3>AI examiner</h3>
+          <p>Asks one follow-up about what the student actually said, then checks which key ideas they explained. An idea explained only after the follow-up earns half marks.</p>
+        </li>
+        <li>
+          <h3>Teacher</h3>
+          <p>Sets questions by voice, sees who understood which idea, finds the concept the class missed, and gives the final marks.</p>
+          <a href="/teacher">Open the dashboard</a>
+        </li>
+        <li>
+          <h3>Learner</h3>
+          <p>Sees the ideas they missed with an example of how to say them, then practises the same question again until it is clear.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="container wide landing-section">
+      <h2>Why written assignments stopped working</h2>
+      <div class="fact-row">
+        <div class="fact">
+          <strong>About 80%</strong>
+          <p>of IIT Delhi students use AI tools in their studies. A written answer no longer shows who understood it.</p>
+          <cite>ThePrint</cite>
+        </div>
+        <div class="fact">
+          <strong>4.50 crore</strong>
+          <p>students in Indian higher education and 17.32 lakh teachers: about 26 students for every teacher to check.</p>
+          <cite>AISHE 2023-24</cite>
+        </div>
+        <div class="fact">
+          <strong>Viva voce</strong>
+          <p>is being added to assessment at universities such as DU and NLSIU. LearnExpress gives every assignment a short viva.</p>
+          <cite>Careers360, 2026</cite>
+        </div>
       </div>
     </section>
 
-    <section class="steps">
-      <div class="card"><div class="step-num">1</div><h3>Explain out loud</h3><p class="muted small">The student taps the mic and explains the answer in English, Hindi or Hinglish. No 15-page copying.</p></div>
-      <div class="card"><div class="step-num">2</div><h3>Answer a follow-up</h3><p class="muted small">The AI examiner asks one question about what the student just said, like a mini viva.</p></div>
-      <div class="card"><div class="step-num">3</div><h3>Teacher sees the truth</h3><p class="muted small">Ideas explained and missed, class-wide gaps, and the final marks stay with the teacher.</p></div>
-    </section>
-
-    <section class="card why">
-      <h2>Why voice?</h2>
-      <ul>
-        <li><strong>Copy-paste can't explain.</strong> AI can write an assignment, but it can't answer a follow-up on your own words.</li>
-        <li><strong>Your language, not your English.</strong> A student who understands but writes weak English can finally show it.</li>
-        <li><strong>Minutes, not hours.</strong> A 3-minute explanation replaces hours of writing that teaches nothing.</li>
-      </ul>
+    <section class="container wide landing-section">
+      <h2>Built to be fair</h2>
+      <div class="fair">
+        <div>
+          <h3>Marks you can check</h3>
+          <p>Each key idea is an equal share of 10 marks. The AI can lower that score for a wrong explanation, never raise it.</p>
+        </div>
+        <div>
+          <h3>Honest flags</h3>
+          <p>Answers typed instead of spoken, or edited after speaking, are flagged for the teacher.</p>
+        </div>
+        <div>
+          <h3>The teacher decides</h3>
+          <p>The AI score is a guide. Final marks, and the note to the student, come from the teacher.</p>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer class="site-footer">Made for India Runs on Voice (Scaler × Wispr Flow) · Voice input works best in Google Chrome</footer>
+  <footer class="site-footer">Built for India Runs on Voice, a Scaler × Wispr Flow challenge. Voice works best in Google Chrome.</footer>
 
-  <script src="/js/common.js"></script>
+  <script src="/js/common.js?v=3"></script>
 </body>
 </html>

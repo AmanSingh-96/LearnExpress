@@ -21,7 +21,7 @@ LLM_MODEL = os.environ.get("LLM_MODEL", "gemini-3.8-flash").strip()
 # falling back to demo mode. Empty means: the default backup for Gemini, none otherwise.
 _DEFAULT_FALLBACK = "gemini-3.7-flash" if "generativelanguage.googleapis.com" in LLM_BASE_URL else ""
 LLM_FALLBACK_MODEL = os.environ.get("LLM_FALLBACK_MODEL", "").strip() or _DEFAULT_FALLBACK
-LLM_TIMEOUT_SECONDS = float(os.environ.get("LLM_TIMEOUT_SECONDS", "25"))
+LLM_TIMEOUT_SECONDS = float(os.environ.get("LLM_TIMEOUT_SECONDS", "40"))
 
 _PLACEHOLDER_HINTS = ("your", "placeholder", "changeme", "<", "xxx")
 

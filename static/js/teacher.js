@@ -1,5 +1,6 @@
-/* Teacher dashboard: class insights, each student's spoken answers, final marks,
-   and an assignment builder where questions can be dictated by voice. */
+/* Teacher dashboard: class insights (score spread, concept heatmap, most-missed ideas),
+   each student's spoken answers, final marks and a marks export, and an assignment
+   builder where questions can be dictated by voice. */
 
 const teacher = {
   assignments: [],
@@ -10,6 +11,7 @@ const teacher = {
 };
 
 const LANGUAGE_NAMES = { "en-IN": "English", "hi-IN": "हिंदी" };
+const INPUT_WORDS = { voice: "spoken", edited: "spoken, then edited", typed: "typed, not spoken" };
 
 /* ---------- tabs ---------- */
 
@@ -30,7 +32,7 @@ async function loadAssignments(selectId) {
   if (!assignments.some((a) => a.id === teacher.selectedId)) teacher.selectedId = assignments.length ? assignments[0].id : "";
   const select = $("#asg-select");
   select.replaceChildren(...assignments.map((a) =>
-    h("option", { value: a.id, text: `${a.title}${a.subject ? ` · ${a.subject}` : ""} (${a.submissionCount})` })));
+    h("option", { value: a.id, text: `${a.title}${a.subject ? ` (${a.subject})` : ""}, ${a.submissionCount === 1 ? "1 answer" : `${a.submissionCount} answers`}` })));
   select.value = teacher.selectedId;
   updateShareLink();
   await loadResults(true);
@@ -50,8 +52,10 @@ async function loadResults(force) {
   const signature = data.submissions.map((s) => `${s.id}:${s.reviewedAt || ""}`).join("|");
   if (!force && signature === teacher.signature) return; // nothing new; keep open panels as they are
   teacher.signature = signature;
-  renderInsights(data.insights);
-  $("#submissions").replaceChildren(...data.submissions.map((s) => submissionCard(s, data.assignment)));
+  renderInsights(data.insights, data.submissions, data.assignment);
+  $("#submissions").replaceChildren(
+    data.submissions.length ? h("h2", { class: "section-title", text: "Every student's answers" }) : null,
+    ...data.submissions.map((s) => submissionCard(s, data.assignment)));
 }
 
 function stat(label, value, extraClass) {
@@ -60,24 +64,129 @@ function stat(label, value, extraClass) {
     h("div", { class: "stat-value", text: value }));
 }
 
-function renderInsights(insights) {
+function renderInsights(insights, submissions, assignment) {
   const box = $("#insights");
   if (!insights.count) {
     box.replaceChildren(h("div", { class: "empty", text: "No answers yet. Copy the student link above and share it with your class." }));
     return;
   }
-  const missed = h("div", { class: "stat wide" },
-    h("span", { class: "stat-label", text: "Ideas the class missed most" }),
+  const needHelp = submissions.filter((s) => clarityForScore(s.aiScore) === "unclear").length;
+  const missed = h("div", { class: "card insight-card" },
+    h("h3", { class: "card-title", text: "Ideas the class missed most" }),
+    h("p", { class: "muted small", text: "Re-teach these first." }),
     insights.mostMissed.length
       ? h("ol", { class: "missed-list" }, insights.mostMissed.map((m) =>
-          h("li", {}, h("strong", { text: m.label }), ` · Q${m.question} · missed by ${m.percent}% of the class`)))
+          h("li", {},
+            h("div", { class: "missed-row" }, h("strong", { text: m.label }), h("span", { class: "muted small", text: `Q${m.question}, ${m.percent}% missed` })),
+            h("div", { class: "meter", title: `${m.percent}% of the class missed this idea` }, h("span", { style: `width: ${m.percent}%` })))))
       : h("p", { class: "muted", text: "Nobody missed a key idea." }));
   box.replaceChildren(
-    stat("Answers", String(insights.count)),
-    stat("Average AI score", `${insights.averageScore}/10`),
-    stat("Clear understanding", `${insights.clearPercent}%`),
-    missed
-  );
+    h("div", { class: "kpis" },
+      stat("Answers", String(insights.count)),
+      stat("Average AI score", `${insights.averageScore}/10`),
+      stat("Clear understanding", `${insights.clearPercent}%`),
+      stat("Need help", String(needHelp), needHelp ? "alert" : "")),
+    h("div", { class: "insight-grid" }, scoreChart(submissions), missed),
+    heatmap(submissions, assignment));
+}
+
+/* Score spread: how many students fall in each band of the AI score. */
+function scoreChart(submissions) {
+  const bands = ["0–2.5", "2.5–5", "5–7.5", "7.5–10"];
+  const counts = [0, 0, 0, 0];
+  submissions.forEach((s) => {
+    counts[s.aiScore < 2.5 ? 0 : s.aiScore < 5 ? 1 : s.aiScore < 7.5 ? 2 : 3] += 1;
+  });
+  const most = Math.max(1, ...counts);
+  const plural = (n) => (n === 1 ? "1 student" : `${n} students`);
+  return h("div", { class: "card insight-card" },
+    h("h3", { class: "card-title", text: "Score spread" }),
+    h("p", { class: "muted small", text: "Students in each band of the AI score (out of 10)." }),
+    h("div", { class: "bars", role: "img", "aria-label": `Score spread. ${bands.map((b, i) => `${b}: ${plural(counts[i])}`).join(". ")}` },
+      bands.map((band, i) => h("div", { class: "bar-col", title: `${plural(counts[i])} scored ${band}` },
+        h("span", { class: "bar-value", text: String(counts[i]) }),
+        h("div", { class: "bar-track" }, h("div", { class: counts[i] ? "bar" : "bar zero", style: `height: ${Math.round((counts[i] / most) * 100)}%` })),
+        h("span", { class: "bar-label", text: band })))));
+}
+
+/* Concept heatmap: every student against every key idea, so gaps show at a glance. */
+function ideaState(submission, column) {
+  const item = submission.answers.find((a) => a.questionIndex === column.q);
+  if (!item) return "none";
+  const result = item.result;
+  if ((result.recoveredIdx || []).includes(column.k)) return "half";
+  return result.coveredIdx.includes(column.k) ? "yes" : "no";
+}
+
+function heatmap(submissions, assignment) {
+  const multi = assignment.questions.length > 1;
+  const columns = assignment.questions.flatMap((question, q) =>
+    question.keyPoints.map((point, k) => ({ q, k, title: ideaTitle(point) })));
+  const SYMBOL = { yes: "✓", half: "½", no: "✗", none: "–" };
+  const WORDS = { yes: "explained", half: "explained only after the follow-up", no: "missed", none: "not answered" };
+
+  const head = h("tr", {},
+    h("th", { scope: "col", class: "name-col", text: "Student" }),
+    columns.map((c) => h("th", { scope: "col", title: c.title }, h("span", { class: "col-title", text: multi ? `Q${c.q + 1}: ${c.title}` : c.title }))),
+    h("th", { scope: "col", text: "AI score" }));
+  const rows = submissions.map((s) => h("tr", {},
+    h("th", { scope: "row", class: "name-col", text: s.studentName }),
+    columns.map((c) => {
+      const state = ideaState(s, c);
+      return h("td", { class: `cell ${state}`, title: `${s.studentName}, ${c.title}: ${WORDS[state]}` },
+        h("span", { "aria-hidden": "true", text: SYMBOL[state] }),
+        h("span", { class: "sr-only", text: WORDS[state] }));
+    }),
+    h("td", { class: "cell-score", text: String(s.aiScore) })));
+  const classRow = h("tr", { class: "class-row" },
+    h("th", { scope: "row", class: "name-col", text: "Explained alone" }),
+    columns.map((c) => {
+      const answered = submissions.filter((s) => ideaState(s, c) !== "none");
+      const alone = answered.filter((s) => ideaState(s, c) === "yes").length;
+      const percent = answered.length ? Math.round((alone / answered.length) * 100) : 0;
+      return h("td", { class: "cell-pct", title: `${percent}% explained "${c.title}" without help`, text: `${percent}%` });
+    }),
+    h("td", {}));
+
+  const download = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, "⬇ Download marks (CSV)");
+  download.addEventListener("click", () => downloadMarks(submissions, assignment));
+  const key = (state, label) => h("span", { class: "key" }, h("span", { class: `cell mini ${state}`, "aria-hidden": "true", text: SYMBOL[state] }), label);
+
+  return h("div", { class: "card heat-card" },
+    h("div", { class: "heat-head" },
+      h("div", {},
+        h("h3", { class: "card-title", text: "Who understood what" }),
+        h("p", { class: "muted small", text: "Each row is a student, each column a key idea. Hover a cell for details." })),
+      download),
+    h("div", { class: "heat-key" }, key("yes", "Explained"), key("half", "Only after follow-up"), key("no", "Missed")),
+    h("div", { class: "heat-scroll" },
+      h("table", { class: "heatmap" }, h("thead", {}, head), h("tbody", {}, rows), h("tfoot", {}, classRow))));
+}
+
+/* Marks as a spreadsheet file (opens in Excel or Google Sheets). */
+function downloadMarks(submissions, assignment) {
+  const cell = (value) => {
+    const text = String(value ?? "");
+    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const header = ["Student", "Roll", "Language", "Submitted", "AI score", "Final marks", "Understanding", "Ideas explained", "Flags"];
+  const totalIdeas = assignment.questions.reduce((sum, q) => sum + q.keyPoints.length, 0);
+  const lines = submissions.map((s) => {
+    const explained = s.answers.reduce((sum, a) => sum + a.result.coveredIdx.length, 0);
+    const flags = [...new Set(s.answers.flatMap((a) => a.result.flags || []))].join("; ");
+    return [s.studentName, s.roll, LANGUAGE_NAMES[s.lang] || s.lang, formatWhen(s.createdAt), s.aiScore,
+      s.teacherScore ?? "", { clear: "Clear", partial: "Partly clear", unclear: "Not clear yet" }[clarityForScore(s.aiScore)],
+      `${explained}/${totalIdeas}`, flags].map(cell).join(",");
+  });
+  const csv = "﻿" + [header.join(","), ...lines].join("\r\n"); // BOM so Excel shows Hindi names correctly
+  const link = h("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })),
+    download: `${assignment.title.replace(/[^\w\- ]+/g, "").trim() || "marks"} - marks.csv` });
+  document.body.append(link);
+  link.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(link.href);
+    link.remove();
+  }, 1000);
 }
 
 function submissionCard(submission, assignment) {
@@ -87,7 +196,7 @@ function submissionCard(submission, assignment) {
     reviewForm(submission));
   const flags = [...new Set(submission.answers.flatMap((a) => a.result.flags || []))];
   const meta = [submission.roll ? `Roll ${submission.roll}` : "", formatWhen(submission.createdAt),
-    LANGUAGE_NAMES[submission.lang] || submission.lang].filter(Boolean).join(" · ");
+    LANGUAGE_NAMES[submission.lang] || submission.lang].filter(Boolean).join(", ");
   const hasFinal = submission.teacherScore !== null && submission.teacherScore !== undefined;
 
   const head = h("button", { class: "sub-head", type: "button", "aria-expanded": String(isOpen) },
@@ -108,6 +217,11 @@ function submissionCard(submission, assignment) {
   return h("article", { class: "card sub-card" }, head, details);
 }
 
+function answerLabel(name, input, seconds) {
+  const details = [INPUT_WORDS[input || "voice"], seconds ? formatSeconds(seconds) : ""].filter(Boolean).join(", ");
+  return `${name} (${details})`;
+}
+
 function answerBlock(item, assignment) {
   const question = assignment.questions[item.questionIndex];
   const titles = question.keyPoints.map(ideaTitle);
@@ -115,17 +229,17 @@ function answerBlock(item, assignment) {
   const examiner = { ai: "AI examiner", demo: "Keyword check", "demo-fallback": "Keyword check (AI unavailable)" }[result.mode] || "Examiner";
   return h("div", { class: "qa" },
     h("h3", { text: `Q${item.questionIndex + 1}. ${question.text}` }),
-    h("div", { class: "qa-label", text: `Spoken answer · ${formatSeconds(item.answerSeconds)}` }),
+    h("div", { class: "qa-label", text: answerLabel("Answer", item.answerInput, item.answerSeconds) }),
     h("div", { class: "quote", text: item.answer }),
-    h("div", { class: "qa-label", text: "Follow-up asked" }),
-    h("div", { class: "quote follow", text: item.followUp || "(none)" }),
-    h("div", { class: "qa-label", text: `Follow-up answer · ${formatSeconds(item.followUpSeconds)}` }),
-    h("div", { class: "quote follow", text: item.followUpAnswer || "(no answer)" }),
+    h("div", { class: "qa-label", text: "Follow-up asked by the AI examiner" }),
+    h("div", { class: "quote asked", text: item.followUp || "(none)" }),
+    h("div", { class: "qa-label", text: answerLabel("Follow-up answer", item.followUpInput, item.followUpSeconds) }),
+    h("div", { class: "quote", text: item.followUpAnswer || "(no answer)" }),
     h("div", { class: "ideas" },
       result.coveredIdx.map((i) => {
         const hinted = (result.recoveredIdx || []).includes(i);
         return h("div", { class: hinted ? "idea hint" : "idea ok" }, icon("check"), titles[i],
-          hinted ? h("span", { class: "tag", text: "only after follow-up · half marks" }) : null);
+          hinted ? h("span", { class: "tag", text: "only after the follow-up, half marks" }) : null);
       }),
       result.missingIdx.map((i) => h("div", { class: "idea miss" }, icon("cross"), titles[i]))),
     result.teacherNote ? h("p", { class: "ai-note" }, h("strong", { text: `${examiner}: ` }), result.teacherNote) : null,
@@ -165,25 +279,52 @@ function reviewForm(submission) {
 function dictateButton(target, languageSelect, joiner) {
   const button = h("button", { class: "btn btn-ghost btn-sm dictate", type: "button" }, icon("mic"), "Dictate");
   let recorder = null;
-  let wasListening = false;
-  button.addEventListener("click", () => {
+  const show = (mode) => {
+    button.classList.toggle("listening", mode === "listening");
+    button.disabled = mode === "writing";
+    button.replaceChildren(icon(mode === "listening" ? "stop" : "mic"), { idle: "Dictate", listening: "Stop", writing: "Writing…" }[mode]);
+  };
+  const insert = (said) => {
+    if (said) target.value = target.value.trim() ? `${target.value.trim()}${joiner}${said}` : said;
+  };
+  button.addEventListener("click", async () => {
+    if (recorder && recorder.isListening()) {
+      recorder.stop(); // onStop below inserts the words
+      return;
+    }
     if (!Voice.supported()) return toast("Voice dictation needs Google Chrome.", "warn");
-    if (recorder && recorder.isListening()) return recorder.stop();
-    wasListening = false;
-    recorder = Voice.createRecorder({
-      lang: languageSelect.value,
+    const health = await getHealth();
+    const ai = Boolean(health && health.transcription === "ai");
+    const lang = languageSelect.value;
+    const rec = Voice.createRecorder({
+      lang,
+      record: ai, // with an AI key the recording is transcribed word for word
       onChange: (s) => {
-        button.classList.toggle("listening", s.listening);
-        button.replaceChildren(icon(s.listening ? "stop" : "mic"), s.listening ? "Stop" : "Dictate");
+        if (s.listening) show("listening");
         if (s.error) toast(s.error, "bad");
-        if (wasListening && !s.listening) {
-          const said = recorder.text();
-          if (said) target.value = target.value.trim() ? `${target.value.trim()}${joiner}${said}` : said;
+      },
+      onStop: async (audioReady) => {
+        show("writing");
+        try {
+          await audioReady;
+          await rec.waitUntilStopped();
+          let said = rec.text();
+          if (ai && rec.hasAudio()) {
+            try {
+              const reply = await API.post("/api/transcribe", { audio: await rec.audioBase64(), lang });
+              if (reply && reply.text && reply.text.trim()) said = reply.text.trim();
+            } catch (_) {
+              /* keep the live text */
+            }
+          }
+          insert(said);
+        } finally {
+          show("idle");
         }
-        wasListening = s.listening;
       },
     });
-    recorder.start();
+    recorder = rec;
+    rec.start();
   });
   return button;
 }
