@@ -1,0 +1,64 @@
+{
+ "answers": 107,
+ "round2Unseen": {
+  "precision": 0.8065,
+  "recall": 0.6579,
+  "f1": 0.7246,
+  "kappa": 0.5726,
+  "wrongCredited": 3,
+  "wrong": 10,
+  "labels": 96,
+  "byLanguage": {
+   "en": 0.7273,
+   "hi": 0.9,
+   "hinglish": 0.5
+  },
+  "tricks": 3,
+  "fooled": 2,
+  "marksError": 1.979
+ },
+ "firstRun": {
+  "precision": 0.914,
+  "recall": 0.842,
+  "f1": 0.877,
+  "kappa": 0.801,
+  "wrongCredited": 2,
+  "wrong": 10,
+  "labels": 96
+ },
+ "round2": {
+  "precision": 0.6961,
+  "recall": 0.7636,
+  "f1": 0.7283,
+  "kappa": 0.5536,
+  "wrongCredited": 30,
+  "wrong": 50,
+  "labels": 441,
+  "byLanguage": {
+   "en": 0.7213,
+   "hi": 0.7857,
+   "hinglish": 0.6835
+  },
+  "tricks": 15,
+  "fooled": 8,
+  "marksError": 2.154
+ },
+ "now": {
+  "precision": 1.0,
+  "recall": 0.9515,
+  "f1": 0.9752,
+  "kappa": 0.9609,
+  "wrongCredited": 0,
+  "wrong": 50,
+  "labels": 441,
+  "byLanguage": {
+   "en": 0.9635,
+   "hi": 0.9787,
+   "hinglish": 0.989
+  },
+  "tricks": 15,
+  "fooled": 0,
+  "marksError": 0.348
+ },
+ "milliseconds": 1.06
+}

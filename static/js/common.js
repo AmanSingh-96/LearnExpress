@@ -19,7 +19,11 @@ const API = {
     } catch (_) {
       /* empty body */
     }
-    if (!response.ok) throw new Error((data && data.error) || `Request failed (${response.status})`);
+    if (!response.ok) {
+      const problem = new Error((data && data.error) || `Request failed (${response.status})`);
+      problem.status = response.status;
+      throw problem;
+    }
     return data;
   },
   get(path) {
@@ -28,8 +32,8 @@ const API = {
   post(path, body) {
     return this.request(path, { method: "POST", body });
   },
-  patch(path, body) {
-    return this.request(path, { method: "PATCH", body });
+  remove(path) {
+    return this.request(path, { method: "DELETE" });
   },
 };
 
@@ -62,6 +66,13 @@ const ICONS = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
   cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2z"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>',
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
 };
 
@@ -81,33 +92,10 @@ function toast(message, kind = "info") {
   setTimeout(() => item.remove(), 3700);
 }
 
-/* Full-screen "please wait" layer while the AI examiner is thinking. */
-function busy(message) {
-  const old = $("#busy");
-  if (old) old.remove();
-  if (!message) return;
-  document.body.append(
-    h("div", { id: "busy", class: "busy", role: "alert" },
-      h("div", { class: "busy-box" }, h("div", { class: "spinner" }), message))
-  );
-}
-
-/* Key ideas are written as "Title :: phrase / phrase"; students and teachers see the title. */
-function ideaTitle(keyPoint) {
-  if (keyPoint.includes("::")) return keyPoint.split("::")[0].trim();
-  return keyPoint.split("/")[0].trim();
-}
-
-function clarityBadge(clarity, words) {
-  const names = words || { clear: "Clear", partial: "Partly clear", unclear: "Not clear yet" };
-  const kind = { clear: "badge-ok", partial: "badge-warn", unclear: "badge-bad" }[clarity] || "";
-  return h("span", { class: `badge ${kind}`, text: names[clarity] || clarity });
-}
-
-function clarityForScore(score) {
-  if (score >= 7.5) return "clear";
-  if (score >= 4) return "partial";
-  return "unclear";
+/* How an idea ended, in one sign: full marks, half marks, or none. */
+const SIGN = { full: "✓", half: "½", none: "✗" };
+function shareKind(share) {
+  return share === 1 ? "full" : share > 0 ? "half" : "none";
 }
 
 function formatWhen(iso) {
@@ -119,33 +107,30 @@ function formatSeconds(total) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/* Server status, fetched once per page: { mode: "ai" | "demo", model, transcription }. null = offline. */
+/* Server status, fetched once per page: { examiner, speech, model, voiceCheck }. null = offline. */
 let healthRequest = null;
 function getHealth() {
   if (!healthRequest) healthRequest = API.get("/api/health").catch(() => null);
   return healthRequest;
 }
 
-/* Header badge: tells users (and judges) whether the AI examiner or demo mode is running. */
-async function showModeBadge() {
-  const badge = $("#mode-badge");
+/* Header badge: which examiner is at work. */
+async function showExaminerBadge() {
+  const badge = $("#examiner-badge");
   if (!badge) return;
-  try {
-    const health = await getHealth();
-    if (!health) throw new Error("offline");
-    if (health.mode === "ai") {
-      badge.textContent = "AI examiner on";
-      badge.title = `Model: ${health.model}`;
-      badge.className = "badge badge-ok";
-    } else {
-      badge.textContent = "Demo mode";
-      badge.title = "No API key set, so a built-in keyword check is used. Add LLM_API_KEY to switch on the AI examiner.";
-      badge.className = "badge badge-warn";
-    }
-  } catch (_) {
+  const health = await getHealth();
+  if (!health) {
     badge.textContent = "Server offline";
-    badge.className = "badge badge-bad";
+    badge.className = "badge bad";
+  } else if (health.examiner === "ai") {
+    badge.textContent = "AI examiner on";
+    badge.title = `Model: ${health.model}`;
+    badge.className = "badge ok";
+  } else {
+    badge.textContent = health.speech === "edge" ? "Offline examiner" : "Rule examiner";
+    badge.title = "No AI key is set, so the built-in rule reader listens for the key ideas.";
+    badge.className = "badge warn";
   }
 }
 
-document.addEventListener("DOMContentLoaded", showModeBadge);
+document.addEventListener("DOMContentLoaded", showExaminerBadge);

@@ -3,129 +3,90 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LearnExpress · Don’t write it. Express it.</title>
-  <meta name="description" content="Voice-first assignments: students explain answers by speaking, an AI examiner asks a follow-up, teachers see who really understood.">
+  <title>LearnExpress: a spoken viva for every student</title>
+  <meta name="description" content="Students explain answers out loud in English, Hindi or Hinglish. An examiner asks about what they said. Teachers see who understood which idea, with the student's own words as proof.">
+  <meta name="theme-color" content="#12332b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LearnExpress: a spoken viva for every student">
+  <meta property="og:description" content="Students explain by speaking, in English, Hindi or Hinglish. The teacher sees who really understood, with their own words as proof.">
+  <meta property="og:image" content="https://learnexpress.onrender.com/img/share.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=5">
+  <link rel="stylesheet" href="/css/style.css?v=0">
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar"><div class="wrap-page topbar-in">
     <a class="brand" href="/" aria-label="LearnExpress home">
       <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>
       <span class="brand-name">LearnExpress</span>
     </a>
-    <nav class="nav">
+    <nav class="nav" aria-label="Main">
       <a href="/student">Student</a>
       <a href="/teacher">Teacher</a>
-      <span id="mode-badge" class="badge">…</span>
+      <a href="/lab">How it works</a>
+      <span id="examiner-badge" class="badge">…</span>
     </nav>
-  </header>
-
-  <section class="hero-band">
-    <div class="hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow">India Runs on Voice, Inclusive education theme</p>
-        <h1 class="hero-title">Don’t write it.<br>Express it.</h1>
-        <p class="hero-lead">Students explain each answer out loud, in English, Hindi or Hinglish. An AI examiner asks one follow-up about what they said. Teachers see who understood, idea by idea.</p>
-        <div class="cta-row">
-          <a class="btn btn-chalk btn-lg" href="/student">Answer an assignment</a>
-          <a class="btn btn-outline-chalk btn-lg" href="/teacher">Open the teacher dashboard</a>
-        </div>
-        <p class="hero-note">No sign-up. Works in Google Chrome on a laptop or an Android phone.</p>
-      </div>
-
-      <figure class="viva" aria-label="Example: a student answers by voice and the AI examiner asks a follow-up">
-        <div class="viva-board">
-          <span class="viva-who">Question</span>
-          <p class="chalk">What is the unit step function u(t)? Explain its value before and after t = 0.</p>
-        </div>
-        <div class="viva-copy">
-          <span class="viva-who">Student, spoken in Hinglish, 0:48</span>
-          <div class="viva-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <p>“u(t) ek signal hai jo t = 0 se pehle zero hota hai, aur t = 0 ke baad 1 ho jaata hai. Switch on hone wale input ko isi se model karte hain.”</p>
-        </div>
-        <div class="viva-board follow">
-          <span class="viva-who">AI examiner asks</span>
-          <p class="chalk">You said it becomes 1 after t = 0. So what is u(t) at t = −2?</p>
-        </div>
-        <div class="viva-verdict">
-          <span class="badge badge-ok">Clear</span>
-          <span>3 of 4 key ideas explained</span>
-          <strong>8.8/10</strong>
-        </div>
-      </figure>
-    </div>
-  </section>
+  </div></header>
 
   <main>
-    <section class="container wide landing-section">
-      <h2>One loop, four roles</h2>
-      <p class="lead">Every role is a mode of the same app, so a class can try it today.</p>
-      <ol class="loop-steps">
-        <li>
-          <h3>Student</h3>
-          <p>Explains the answer by voice, in their own words and language. Their exact words are written down for them, and they can fix any word before sending.</p>
-          <a href="/student">Answer an assignment</a>
-        </li>
-        <li>
-          <h3>AI examiner</h3>
-          <p>Asks one follow-up about what the student actually said, then checks which key ideas they explained. An idea explained only after the follow-up earns half marks.</p>
-        </li>
-        <li>
-          <h3>Teacher</h3>
-          <p>Sets questions by voice, sees who understood which idea, finds the concept the class missed, and gives the final marks.</p>
-          <a href="/teacher">Open the dashboard</a>
-        </li>
-        <li>
-          <h3>Learner</h3>
-          <p>Sees the ideas they missed with an example of how to say them, then practises the same question again until it is clear.</p>
-        </li>
+    <section class="board home-hero"><div class="wrap-page">
+      <div>
+        <h1><span>Don’t write it.</span><span>Express it.</span></h1>
+        <p class="lead">A copied assignment looks perfect. A copied explanation falls apart at the first question. LearnExpress gives every student a short spoken viva, in English, Hindi or Hinglish, and shows the teacher who really understood.</p>
+        <div class="row">
+          <a class="btn amber big" href="/student">Try a one-minute viva</a>
+          <a class="btn chalky big" href="/teacher">Open a sample class</a>
+        </div>
+        <p class="small">No sign-up. Speaking works best in Google Chrome.</p>
+      </div>
+      <div class="scene" aria-label="An example viva">
+        <p class="chalk" style="--n: 0">What is the unit step function u(t)?</p>
+        <p class="page-bit" style="--n: 1">u(t) zero se pehle zero hota hai, aur uske baad one ho jata hai.</p>
+        <p class="chalk line" style="--n: 2">You said it is zero and then one. What does it do exactly at t = 0?</p>
+        <p class="page-bit" style="--n: 3">Wahan achanak jump karta hai, jaise switch on kiya.</p>
+        <p class="tally" style="--n: 4"><span><i class="sign full">✓</i>before zero</span><span><i class="sign full">✓</i>after zero</span><span><i class="sign half">½</i>the jump</span><span><i class="sign half">½</i>its use</span></p>
+      </div>
+    </div></section>
+
+    <section class="band white"><div class="wrap-page">
+      <h2>How a viva goes</h2>
+      <ol class="steps">
+        <li><h3>The student explains</h3><p>On a phone or a laptop, in the language they think in. Speech becomes text, and they can fix a misheard word before sending it. Grammar and accent are never marked.</p></li>
+        <li><h3>The examiner asks</h3><p>Not a fixed list. It keeps a probability for every key idea and asks where it is least sure, about the student’s own sentences. One to three questions, then it stops.</p></li>
+        <li><h3>The teacher decides</h3><p>Marks come from a published rule, and each one points at the exact words the student said. The teacher can change any of them with one tap.</p></li>
       </ol>
-    </section>
+    </div></section>
 
-    <section class="container wide landing-section">
-      <h2>Why written assignments stopped working</h2>
-      <div class="fact-row">
-        <div class="fact">
-          <strong>About 80%</strong>
-          <p>of IIT Delhi students use AI tools in their studies. A written answer no longer shows who understood it.</p>
-          <cite>ThePrint</cite>
-        </div>
-        <div class="fact">
-          <strong>4.50 crore</strong>
-          <p>students in Indian higher education and 17.32 lakh teachers: about 26 students for every teacher to check.</p>
-          <cite>AISHE 2023-24</cite>
-        </div>
-        <div class="fact">
-          <strong>Viva voce</strong>
-          <p>is being added to assessment at universities such as DU and NLSIU. LearnExpress gives every assignment a short viva.</p>
-          <cite>Careers360, 2026</cite>
-        </div>
+    <section class="band"><div class="wrap-page split">
+      <div>
+        <h2>Look where it matters</h2>
+        <p class="lead">The clear cases are done. The page puts the others on top and says why.</p>
+        <ul class="facts">
+          <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><span>Perfect first answer, but could not back it up when asked</span></li>
+          <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><span>Two students with the same sentences</span></li>
+          <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><span>A different voice in the follow-up answers</span></li>
+          <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><span>Ideas the whole class missed, and course outcome figures for the attainment sheet</span></li>
+        </ul>
+        <p style="margin-top: 26px"><a class="btn primary" href="/teacher">See the sample class</a></p>
       </div>
-    </section>
+      <a href="/teacher" class="sheet" style="padding: 0; overflow: hidden; display: block"><img src="/img/class.webp" alt="The teacher's page: four students to look at first with the reasons, and a map of who understood which idea" width="1120" height="860" loading="lazy" style="display: block; width: 100%; height: auto"></a>
+    </div></section>
 
-    <section class="container wide landing-section">
-      <h2>Built to be fair</h2>
-      <div class="fair">
-        <div>
-          <h3>Marks you can check</h3>
-          <p>Each key idea is an equal share of 10 marks. The AI can lower that score for a wrong explanation, never raise it.</p>
-        </div>
-        <div>
-          <h3>Honest flags</h3>
-          <p>Answers typed instead of spoken, or edited after speaking, are flagged for the teacher.</p>
-        </div>
-        <div>
-          <h3>The teacher decides</h3>
-          <p>The AI score is a guide. Final marks, and the note to the student, come from the teacher.</p>
-        </div>
-      </div>
-    </section>
+    <section class="band board"><div class="wrap-page">
+      <h2>Measured, not promised</h2>
+      <p class="lead" style="color: var(--chalk-dim)">Every number below comes from a script in the repository. Run it yourself.</p>
+      <dl class="measured" id="measured"></dl>
+      <p style="margin-top: 34px"><a class="btn chalky" href="/lab">Look under the hood</a></p>
+    </div></section>
   </main>
 
-  <footer class="site-footer">Built for India Runs on Voice, a Scaler × Wispr Flow challenge. Voice works best in Google Chrome.</footer>
+  <footer class="foot"><div class="wrap-page">
+    <p>Built by <a href="https://amansingh.pages.dev">Aman Singh</a>. The Round 2 prototype was one of the top 500 finalists, out of 5,000+ teams, in India Runs on Voice (Scaler × Wispr Flow, 2026). This version was built after the event.</p>
+    <p><a href="https://github.com/AmanSingh-96/LearnExpress">Code on GitHub</a>, MIT licence</p>
+  </div></footer>
 
-  <script src="/js/common.js?v=5"></script>
+  <script src="/js/common.js?v=0"></script>
+  <script src="/js/home.js?v=0"></script>
 </body>
 </html>

@@ -1,0 +1,6 @@
+# The same line endings on every computer, so nothing breaks when the code is cloned on Windows.
+* text=auto eol=lf
+*.woff2 binary
+*.wasm binary
+*.png binary
+*.webp binary

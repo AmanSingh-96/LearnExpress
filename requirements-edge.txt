@@ -1,0 +1,4 @@
+# Adds the models that run on this machine: the voice check and offline speech to text.
+-r requirements.txt
+numpy>=1.26,<3
+sherpa-onnx==2.0.4

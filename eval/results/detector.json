@@ -1,0 +1,114 @@
+{
+ "wasmBytes": 1089,
+ "stateBytes": 60,
+ "clips": 24,
+ "rows": [
+  {
+   "noise": "fan",
+   "snr": 30,
+   "f1": 0.9789,
+   "missed": 0.024,
+   "falseAlarm": 0.039,
+   "endDelayMs": 160,
+   "silero": {
+    "f1": 0.962,
+    "missed": 0.008,
+    "falseAlarm": 0.149
+   }
+  },
+  {
+   "noise": "babble",
+   "snr": 30,
+   "f1": 0.9377,
+   "missed": 0.011,
+   "falseAlarm": 0.253,
+   "endDelayMs": 160,
+   "silero": {
+    "f1": 0.9297,
+    "missed": 0.009,
+    "falseAlarm": 0.297
+   }
+  },
+  {
+   "noise": "fan",
+   "snr": 20,
+   "f1": 0.977,
+   "missed": 0.025,
+   "falseAlarm": 0.045,
+   "endDelayMs": 180,
+   "silero": {
+    "f1": 0.955,
+    "missed": 0.008,
+    "falseAlarm": 0.179
+   }
+  },
+  {
+   "noise": "babble",
+   "snr": 20,
+   "f1": 0.8902,
+   "missed": 0.009,
+   "falseAlarm": 0.497,
+   "endDelayMs": 200,
+   "silero": {
+    "f1": 0.8454,
+    "missed": 0.0,
+    "falseAlarm": 0.771
+   }
+  },
+  {
+   "noise": "fan",
+   "snr": 10,
+   "f1": 0.9706,
+   "missed": 0.044,
+   "falseAlarm": 0.028,
+   "endDelayMs": 90,
+   "silero": {
+    "f1": 0.9564,
+    "missed": 0.013,
+    "falseAlarm": 0.163
+   }
+  },
+  {
+   "noise": "babble",
+   "snr": 10,
+   "f1": 0.8323,
+   "missed": 0.0,
+   "falseAlarm": 0.85,
+   "endDelayMs": null,
+   "silero": {
+    "f1": 0.8195,
+    "missed": 0.0,
+    "falseAlarm": 0.929
+   }
+  },
+  {
+   "noise": "fan",
+   "snr": 5,
+   "f1": 0.9382,
+   "missed": 0.108,
+   "falseAlarm": 0.019,
+   "endDelayMs": 50,
+   "silero": {
+    "f1": 0.9637,
+    "missed": 0.018,
+    "falseAlarm": 0.117
+   }
+  },
+  {
+   "noise": "babble",
+   "snr": 5,
+   "f1": 0.8363,
+   "missed": 0.003,
+   "falseAlarm": 0.817,
+   "endDelayMs": null,
+   "silero": {
+    "f1": 0.8136,
+    "missed": 0.0,
+    "falseAlarm": 0.966
+   }
+  }
+ ],
+ "comparedFrames": 6303,
+ "identicalFrames": 6303,
+ "microsecondsPerFrame": 0.34
+}

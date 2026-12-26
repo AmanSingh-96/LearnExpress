@@ -1,0 +1,468 @@
+[
+ {
+  "id": "unit_step",
+  "split": "dev",
+  "subject": "Signals & Systems",
+  "title": "Unit Step Function",
+  "text": "What is the unit step function u(t)? Explain its value before and after t = 0, and where we use it.",
+  "ideas": [
+   {
+    "title": "Value for negative time",
+    "say": [
+     "u(t) is zero when t is less than zero",
+     "zero for negative time",
+     "zero before t equals zero",
+     "t शून्य से कम होने पर शून्य"
+    ],
+    "mistakes": [
+     "one when t is less than zero",
+     "one for negative time"
+    ]
+   },
+   {
+    "title": "Value for positive time",
+    "say": [
+     "one when t is greater than zero",
+     "one for positive time",
+     "one after t equals zero",
+     "t शून्य से ज़्यादा होने पर एक"
+    ],
+    "mistakes": [
+     "zero when t is greater than zero",
+     "zero for positive time",
+     "keeps increasing with time"
+    ]
+   },
+   {
+    "title": "What happens at t = 0",
+    "say": [
+     "sudden jump from zero to one at t equals zero",
+     "changes instantly at zero",
+     "discontinuity at zero",
+     "शून्य पर अचानक जंप"
+    ],
+    "mistakes": [
+     "changes slowly from zero to one",
+     "rises gradually"
+    ]
+   },
+   {
+    "title": "Where it is used",
+    "say": [
+     "represents a switch turning on",
+     "switching a circuit on",
+     "to test the response of a system",
+     "step response",
+     "स्विच ऑन"
+    ],
+    "mistakes": []
+   }
+  ]
+ },
+ {
+  "id": "pn_diode",
+  "split": "dev",
+  "subject": "Electronic Devices",
+  "title": "PN Junction Diode",
+  "text": "How does a PN junction diode work? Explain what happens in forward bias and in reverse bias.",
+  "ideas": [
+   {
+    "title": "Region at the junction",
+    "say": [
+     "depletion region forms at the junction",
+     "depletion layer with no free charge carriers",
+     "डिप्लीशन रीजन बनता है"
+    ],
+    "mistakes": [
+     "depletion region is full of free electrons"
+    ]
+   },
+   {
+    "title": "Forward bias",
+    "say": [
+     "in forward bias current flows",
+     "forward bias diode conducts",
+     "forward bias makes the depletion region narrow",
+     "फॉरवर्ड बायस में करंट बहता है"
+    ],
+    "mistakes": [
+     "forward bias blocks current",
+     "no current in forward bias"
+    ]
+   },
+   {
+    "title": "Reverse bias",
+    "say": [
+     "in reverse bias almost no current flows",
+     "reverse bias blocks current",
+     "reverse bias makes the depletion region wider",
+     "रिवर्स बायस में करंट नहीं बहता"
+    ],
+    "mistakes": [
+     "reverse bias current flows easily",
+     "diode conducts in reverse bias"
+    ]
+   },
+   {
+    "title": "Main property and use",
+    "say": [
+     "current flows in only one direction",
+     "one way valve for current",
+     "used as a rectifier",
+     "changes AC to DC",
+     "एक ही दिशा में करंट"
+    ],
+    "mistakes": [
+     "current flows in both directions"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "tcp_udp",
+  "split": "dev",
+  "subject": "Computer Networks",
+  "title": "TCP vs UDP",
+  "text": "What is the difference between TCP and UDP? Give one real use of each.",
+  "ideas": [
+   {
+    "title": "How TCP connects",
+    "say": [
+     "TCP is connection oriented",
+     "TCP makes a connection first",
+     "three way handshake"
+    ],
+    "mistakes": [
+     "TCP is connectionless"
+    ]
+   },
+   {
+    "title": "TCP reliability",
+    "say": [
+     "TCP guarantees delivery",
+     "TCP is reliable",
+     "lost packets are sent again",
+     "acknowledgement and retransmission"
+    ],
+    "mistakes": [
+     "TCP does not guarantee delivery"
+    ]
+   },
+   {
+    "title": "How UDP sends",
+    "say": [
+     "UDP is connectionless",
+     "UDP sends without making a connection",
+     "no handshake in UDP"
+    ],
+    "mistakes": [
+     "UDP is connection oriented",
+     "UDP does a three way handshake"
+    ]
+   },
+   {
+    "title": "UDP speed vs reliability",
+    "say": [
+     "UDP is faster",
+     "UDP has low delay",
+     "UDP packets can be lost",
+     "UDP gives no guarantee"
+    ],
+    "mistakes": [
+     "UDP is slower",
+     "UDP is more reliable than TCP"
+    ]
+   },
+   {
+    "title": "Real uses",
+    "say": [
+     "TCP for web browsing",
+     "TCP for email",
+     "TCP for file transfer",
+     "UDP for video calls",
+     "UDP for online games",
+     "UDP for live streaming"
+    ],
+    "mistakes": [
+     "UDP for email",
+     "TCP for live video calls"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sampling",
+  "split": "test",
+  "subject": "Digital Signal Processing",
+  "title": "Sampling Theorem",
+  "text": "What does the sampling theorem say, and what goes wrong if we sample too slowly?",
+  "ideas": [
+   {
+    "title": "What sampling is",
+    "say": [
+     "taking values of a continuous signal at regular intervals",
+     "measuring the signal at fixed time gaps",
+     "converts a continuous signal into discrete samples"
+    ],
+    "mistakes": [
+     "sampling makes a digital signal continuous"
+    ]
+   },
+   {
+    "title": "The minimum rate",
+    "say": [
+     "sampling frequency must be at least twice the highest frequency",
+     "Nyquist rate is two times the maximum frequency",
+     "सैंपलिंग फ्रीक्वेंसी कम से कम दोगुनी"
+    ],
+    "mistakes": [
+     "sampling frequency half of the highest frequency",
+     "sampling rate equal to the highest frequency is enough"
+    ]
+   },
+   {
+    "title": "What goes wrong",
+    "say": [
+     "aliasing happens when sampling is too slow",
+     "high frequencies look like low frequencies",
+     "the spectrum overlaps",
+     "एलियासिंग होती है"
+    ],
+    "mistakes": [
+     "aliasing happens when we sample too fast"
+    ]
+   },
+   {
+    "title": "How to prevent it",
+    "say": [
+     "use a low pass filter before sampling",
+     "anti aliasing filter removes high frequencies first",
+     "सैंपलिंग से पहले लो पास फिल्टर"
+    ],
+    "mistakes": [
+     "use a high pass filter before sampling",
+     "filter after sampling removes aliasing"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "photosynthesis",
+  "split": "test",
+  "subject": "Biology",
+  "title": "Photosynthesis",
+  "text": "How do plants make their food? Explain photosynthesis.",
+  "ideas": [
+   {
+    "title": "What goes in",
+    "say": [
+     "plants take in carbon dioxide and water",
+     "carbon dioxide from air and water from the roots",
+     "कार्बन डाइऑक्साइड और पानी लेते हैं"
+    ],
+    "mistakes": [
+     "plants take in oxygen for photosynthesis"
+    ]
+   },
+   {
+    "title": "Where the energy comes from",
+    "say": [
+     "energy comes from sunlight",
+     "sunlight gives the energy",
+     "सूरज की रोशनी से ऊर्जा"
+    ],
+    "mistakes": [
+     "energy comes from the soil"
+    ]
+   },
+   {
+    "title": "Where it happens",
+    "say": [
+     "chlorophyll in the leaves absorbs light",
+     "in the green leaves",
+     "in the chloroplasts",
+     "पत्तियों में क्लोरोफिल"
+    ],
+    "mistakes": [
+     "it happens in the roots"
+    ]
+   },
+   {
+    "title": "What comes out",
+    "say": [
+     "glucose is made and oxygen is released",
+     "makes sugar and gives out oxygen",
+     "ग्लूकोज बनता है और ऑक्सीजन निकलती है"
+    ],
+    "mistakes": [
+     "carbon dioxide is released"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "binary_search",
+  "split": "test",
+  "subject": "Data Structures",
+  "title": "Binary Search",
+  "text": "How does binary search work, and why is it faster than checking every element?",
+  "ideas": [
+   {
+    "title": "What the data must be",
+    "say": [
+     "works only on a sorted list",
+     "the array must be sorted first",
+     "सॉर्टेड ऐरे चाहिए"
+    ],
+    "mistakes": [
+     "works on unsorted data"
+    ]
+   },
+   {
+    "title": "Which element is checked",
+    "say": [
+     "compare the target with the middle element",
+     "check the middle element first",
+     "बीच वाले एलिमेंट से कंपेयर"
+    ],
+    "mistakes": [
+     "start from the first element and check one by one"
+    ]
+   },
+   {
+    "title": "What is thrown away",
+    "say": [
+     "ignore half of the list each time",
+     "search space becomes half every step",
+     "go left if the target is smaller and right if it is larger",
+     "हर बार आधा हिस्सा छोड़ देते हैं"
+    ],
+    "mistakes": [
+     "remove one element each time"
+    ]
+   },
+   {
+    "title": "How fast it is",
+    "say": [
+     "time complexity is log n",
+     "takes log n steps",
+     "about ten steps for a thousand elements"
+    ],
+    "mistakes": [
+     "time complexity is n",
+     "time complexity is n squared"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "process_thread",
+  "split": "final",
+  "subject": "Operating Systems",
+  "title": "Process vs Thread",
+  "text": "What is the difference between a process and a thread? Why do programs use threads?",
+  "ideas": [
+   {
+    "title": "What a process is",
+    "say": [
+     "a process is a program in execution",
+     "a running program with its own memory",
+     "प्रोसेस एक चलता हुआ प्रोग्राम है"
+    ],
+    "mistakes": [
+     "a process is a part of a thread"
+    ]
+   },
+   {
+    "title": "What a thread is",
+    "say": [
+     "a thread is a small unit of work inside a process",
+     "many threads run inside one process",
+     "थ्रेड प्रोसेस के अंदर चलता है"
+    ],
+    "mistakes": [
+     "a thread is bigger than a process"
+    ]
+   },
+   {
+    "title": "Memory",
+    "say": [
+     "threads share the same memory",
+     "processes have separate memory",
+     "थ्रेड एक ही मेमोरी शेयर करते हैं"
+    ],
+    "mistakes": [
+     "threads have separate memory",
+     "processes share the same memory"
+    ]
+   },
+   {
+    "title": "Why threads help",
+    "say": [
+     "threads run tasks at the same time",
+     "creating a thread is faster than a process",
+     "the program stays responsive",
+     "एक साथ कई काम"
+    ],
+    "mistakes": [
+     "creating a thread is slower"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "feedback_amp",
+  "split": "final",
+  "subject": "Analog Electronics",
+  "title": "Negative Feedback",
+  "text": "What is negative feedback in an amplifier, and what does it do to the gain, bandwidth and stability?",
+  "ideas": [
+   {
+    "title": "What it is",
+    "say": [
+     "a part of the output is returned to the input in opposite phase",
+     "output is fed back and subtracted from the input",
+     "आउटपुट का हिस्सा इनपुट में वापस"
+    ],
+    "mistakes": [
+     "output is added to the input in the same phase"
+    ]
+   },
+   {
+    "title": "Effect on gain",
+    "say": [
+     "gain decreases",
+     "gain becomes smaller",
+     "गेन कम हो जाता है"
+    ],
+    "mistakes": [
+     "gain increases"
+    ]
+   },
+   {
+    "title": "Effect on bandwidth",
+    "say": [
+     "bandwidth increases",
+     "bandwidth becomes wider",
+     "बैंडविड्थ बढ़ जाती है"
+    ],
+    "mistakes": [
+     "bandwidth decreases"
+    ]
+   },
+   {
+    "title": "Effect on stability",
+    "say": [
+     "the amplifier becomes stable",
+     "gain does not change with temperature",
+     "less distortion and noise",
+     "स्टेबिलिटी बढ़ती है"
+    ],
+    "mistakes": [
+     "the amplifier becomes unstable",
+     "distortion increases"
+    ]
+   }
+  ]
+ }
+]

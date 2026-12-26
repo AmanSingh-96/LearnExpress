@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LearnExpress: how it works</title>
+  <meta name="description" content="The engineering inside LearnExpress: a speech detector in C and WebAssembly, a Bayes filter that picks the next question, offline speech recognition, and the benchmark behind every number.">
+  <meta name="theme-color" content="#12332b">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css?v=0">
+</head>
+<body>
+  <header class="topbar"><div class="wrap-page topbar-in">
+    <a class="brand" href="/" aria-label="LearnExpress home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>
+      <span class="brand-name">LearnExpress</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/student">Student</a>
+      <a href="/teacher">Teacher</a>
+      <a href="/lab" aria-current="page">How it works</a>
+      <span id="examiner-badge" class="badge">…</span>
+    </nav>
+  </div></header>
+
+  <main class="page lab">
+    <section class="lab-intro">
+      <h1>Under the hood</h1>
+      <p class="lead">Two parts you can play with, then what happens to one spoken answer, and how well each step works.</p>
+    </section>
+
+    <section>
+      <h2>The ear: is someone speaking?</h2>
+      <p>This runs on your device, 50 times a second. The detector is about 100 lines of integer-only C, compiled to WebAssembly. The same file compiles for an ARM microcontroller. Nothing you say here leaves this page.</p>
+      <div class="scope">
+        <div class="row wrap">
+          <button class="btn amber" id="listen" type="button">Start the microphone</button>
+          <p class="grow" id="scope-state" role="status">Speak, stop, click a pen, or turn on a fan and watch the lines.</p>
+          <button class="btn chalky small" id="save" type="button" title="A WAV file, made in your browser" hidden>Save the last 10 seconds</button>
+        </div>
+        <canvas id="levels" width="1100" height="230" aria-label="Loudness over the last ten seconds"></canvas>
+        <div class="legend"><span><i style="background: #eef3ec"></i>your level</span><span><i style="background: #f4a62a"></i>room noise</span><span><i style="background: #7fb8a0"></i>needed to start</span><span><i style="background: rgba(120, 200, 150, 0.35); height: 12px"></i>speech found</span></div>
+        <canvas id="spectrum" width="1100" height="150" aria-label="Spectrogram: which frequencies are in your voice"></canvas>
+        <div class="legend"><span>Spectrogram, 0 to 8 kHz. Vowels are stacked stripes, “s” and “sh” are clouds at the top.</span></div>
+        <div class="readout">
+          <div><strong id="r-level">–</strong><span>level, dB below maximum</span></div>
+          <div><strong id="r-floor">–</strong><span>room noise, dB</span></div>
+          <div><strong id="r-snr">–</strong><span>your voice above the room</span></div>
+          <div><strong id="r-time">–</strong><span>computing per 20 ms frame</span></div>
+          <div><strong id="r-size">–</strong><span>size of the detector</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>The examiner: what to ask next?</h2>
+      <p>For each key idea the examiner keeps the probability that the student understands it, and updates it with Bayes’ rule after every answer. It is the filter a robot uses to find out where it is from a noisy sensor. Choose what the student said and watch where the next question goes.</p>
+      <div class="sheet">
+        <div class="row wrap" style="margin-bottom: 6px"><p class="grow" id="bayes-say"></p><button class="btn quiet small" id="bayes-reset" type="button">Start again</button></div>
+        <ul class="bayes" id="bayes"></ul>
+      </div>
+      <p class="dim small" style="margin-top: 12px">Why does a perfect first answer reach only 71%? Because a prepared answer can be copied and read out. A good reply to an unexpected question takes it to 96%.</p>
+    </section>
+
+    <section>
+      <h2>What happens to one spoken answer</h2>
+      <p>Each step has a backup, so a viva never stops half way.</p>
+      <ol class="flow">
+        <li><strong>1. Listen</strong><span>The browser records 16 kHz sound. The detector stops the recording when the student is done and cuts out the silence.</span><code>audio_core/vad.c</code></li>
+        <li><strong>2. Write it down</strong><span>Gemini in the cloud, or two NVIDIA models as INT8 on this machine’s own CPU. If both are missing, the browser’s live captions.</span><code>speech.py, llm.py</code></li>
+        <li><strong>3. Same voice?</strong><span>A small NVIDIA model turns the voice into 192 numbers. The follow-up answers are compared with the first one. Voiceprints are never saved.</span><code>speech.py</code></li>
+        <li><strong>4. Read it twice</strong><span>An LLM reads for meaning, and must quote the student’s exact words. Rules read the same text without any AI. If the two disagree, the teacher is told.</span><code>examiner.py, matcher.py</code></li>
+        <li><strong>5. No quote, no credit</strong><span>The quote is searched in the real transcript with an edit distance. A claim without real words behind it is dropped.</span><code>evidence.py</code></li>
+        <li><strong>6. Update and ask</strong><span>Bayes’ rule updates every idea, and the next question goes where it should teach the examiner the most.</span><code>belief.py</code></li>
+        <li><strong>7. Marks</strong><span>Plain arithmetic by a published rule. The AI never gives a number, and the teacher can change everything.</span><code>marking.py</code></li>
+      </ol>
+    </section>
+
+    <section id="numbers">
+      <h2>How well does it work?</h2>
+      <p>The test answers were written for this benchmark, with AI help, and the test speech is synthetic. Real students in a real class will be harder. The scripts and data are in <code>eval/</code>.</p>
+      <div id="tables"><p class="dim">Loading the results…</p></div>
+    </section>
+  </main>
+
+  <footer class="foot"><div class="wrap-page">
+    <p>Built by <a href="https://amansingh.pages.dev">Aman Singh</a>. <a href="https://github.com/AmanSingh-96/LearnExpress">Code on GitHub</a>, MIT licence.</p>
+  </div></footer>
+
+  <script src="/js/common.js?v=0"></script>
+  <script src="/js/audio.js?v=0"></script>
+  <script src="/js/lab.js?v=0"></script>
+</body>
+</html>

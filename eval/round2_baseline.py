@@ -1,10 +1,6 @@
-"""Demo-mode examiner: a simple, explainable keyword check that needs no API key.
-
-It looks for each key idea of the teacher's marking guide inside the student's
-spoken answer. It handles Hindi (Devanagari) and English phrases, number words
-("zero", "शून्य" -> 0) and small spelling differences. It does not truly
-understand meaning - that is AI mode's job - but it lets the whole flow work
-offline and with no setup.
+"""The keyword check of the Round 2 prototype, unchanged. Kept only as the baseline that
+eval/run.py compares the new rule reader with. Its weakness: it looks for the right words anywhere
+in the answer, so "forward bias blocks the current" still counts as knowing forward bias.
 """
 import math
 import re

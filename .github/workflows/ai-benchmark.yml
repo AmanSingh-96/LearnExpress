@@ -1,0 +1,47 @@
+# Measures the AI reader on the 107 labelled answers. Start it by hand: Actions, AI benchmark, Run workflow.
+# It needs the repository secret LLM_API_KEY (Settings, Secrets and variables, Actions).
+# A free Gemini key allows 20 calls a day for the Flash models and 500 for Flash-Lite (December 2026).
+name: AI benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model
+        default: gemini-3.5-flash-lite
+      limit:
+        description: How many answers (0 = all 107)
+        default: "0"
+
+permissions:
+  contents: write
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Ask the model
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          LIMIT: ${{ inputs.limit }}
+        shell: bash
+        run: python -m eval.run --engine ai --model "$MODEL" --limit "$LIMIT" --pause 5 | tee result.txt
+      - name: Show the result
+        run: |
+          { echo '```'; tail -8 result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save it, so that the website shows it
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add eval/results/ai.json
+          git commit -m "AI benchmark: $MODEL" || exit 0
+          git push

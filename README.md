@@ -1,145 +1,98 @@
-# LearnExpress · Don’t write it. Express it.
+# LearnExpress
 
-[![CI](https://github.com/AmanSingh-96/learnexpress/actions/workflows/ci.yml/badge.svg)](https://github.com/AmanSingh-96/learnexpress/actions/workflows/ci.yml)
+**A spoken viva for every student. Don't write it. Express it.**
 
-**Live demo:** https://learnexpress.onrender.com (use Google Chrome)
+[![CI](https://github.com/AmanSingh-96/LearnExpress/actions/workflows/ci.yml/badge.svg)](https://github.com/AmanSingh-96/LearnExpress/actions/workflows/ci.yml)
 
-**Voice-first assignments that show who really understood.**
-Students explain each answer by speaking, in English, Hindi or Hinglish. An AI examiner asks one follow-up question about what they actually said, like a mini viva. Teachers see which ideas each student explained, which ones the class missed, and they give the final marks.
+**Live demo:** https://learnexpress.onrender.com (use Google Chrome; the free server needs about a minute to wake up)
 
-Made for **India Runs on Voice** (Scaler × Wispr Flow) · Theme: Inclusive education
+![A student answers by voice on a phone; the teacher sees who understood which idea, with the student's own words as proof](docs/screenshots/overview.png)
 
-![Student explains by voice, then answers a follow-up; the teacher sees the gaps](docs/screenshots/overview.png)
+A copied assignment looks perfect. A copied explanation falls apart at the first question.
 
----
+In LearnExpress a student explains an answer by speaking, in English, Hindi or Hinglish. An examiner asks one to three questions about what the student just said. The teacher sees who understood which idea, with the student's exact words as proof, and gives the final marks.
 
-## Run it (one command, no keys needed)
+## Try it in three minutes
+
+1. **[Take a viva.](https://learnexpress.onrender.com/student)** Turn on *Hands-free* and it works like a phone call.
+2. **[Open the sample class.](https://learnexpress.onrender.com/teacher)** Look at the students on top: one has copied, one has another voice in the follow-up, one could not back up a perfect answer.
+3. **[Look under the hood.](https://learnexpress.onrender.com/lab)** Speak and watch the speech detector work, and play with the filter that chooses the next question.
+
+| Every mark points at the student's own words | The speech detector, live in the browser |
+|---|---|
+| ![One sample viva: the words that earned each idea are highlighted](docs/screenshots/evidence.png) | ![The live scope: loudness, room noise and the found speech](docs/screenshots/detector.png) |
+
+## What is inside
+
+The web pages are plain on purpose. The work is in these five parts:
+
+| Part | How it works | Measured |
+|---|---|---|
+| **Speech detector**<br>[`audio_core/vad.c`](audio_core/vad.c) | About 100 lines of integer-only C, no libraries, 60 bytes of state. Runs in the browser as WebAssembly and compiles for an ARM Cortex-M3. | 1,089 bytes. Same output as its Python model in 6,303 of 6,303 frames. With a fan 10 dB below the voice F1 0.97, like Silero VAD (0.96), a neural network 600 times its size. |
+| **Speech to text on the edge**<br>[`speech.py`](learnexpress/speech.py) | NVIDIA Parakeet for English and Nemotron ASR for Hindi, with INT8 weights on a normal CPU through ONNX Runtime. No internet, no GPU. | On two CPU cores: 0.13 s of computing per second of English and 0.27 s for Hindi, with 6% and 5% of the words wrong (synthetic voices). Less than half as many errors as Whisper, and 3.5 to 4 times faster. |
+| **Same voice?**<br>[`speech.py`](learnexpress/speech.py) | NVIDIA TitaNet turns a voice into 192 numbers; two answers are compared by the angle between them. | 10 real speakers, 460 comparisons, no error. A small and easy test, so it is only a hint for the teacher. |
+| **Reading an answer**<br>[`matcher.py`](learnexpress/matcher.py), [`evidence.py`](learnexpress/evidence.py) | Two different readers. The AI must quote the student's words, and code checks the quote. The rule reader works without any AI, across Devanagari and Latin script. | Without any AI: F1 0.88 on two questions it had never seen. The keyword check of the first version: 0.72. |
+| **Choosing the next question**<br>[`belief.py`](learnexpress/belief.py) | A Bayes filter keeps the probability that the student understands each idea, and asks where an answer teaches the most (information gain in bits). | [Play with it](https://learnexpress.onrender.com/lab) |
+
+The reasons behind each part, with the maths and a worked example: **[docs/DESIGN.md](docs/DESIGN.md)**. How everything was measured, and what the numbers don't show: **[eval/RESULTS.md](eval/RESULTS.md)**.
+
+### Fair marks, by a rule anyone can check
+
+Every key idea is an equal share of 10 marks. Explained in the first answer: full share. Explained only after a question: half. Explained but not backed up when asked: half, and the teacher is told. Grammar, accent and language are never marked. The AI never gives a number, and the teacher can change everything.
+
+## Run it
 
 ```bash
 docker compose up --build
 ```
 
-Open **http://localhost:3000** in **Google Chrome** and allow the microphone.
+Open **http://localhost:3000** in Google Chrome. No key is needed: the rule reader is the examiner, and a sample class is loaded.
 
-- No secret keys are needed. Without a key the app runs in **demo mode**, and every screen works.
-- Three sample assignments and four sample student answers are loaded, so the teacher dashboard is never empty.
-- Stop with `Ctrl + C`. Data is kept in a Docker volume (`learnexpress-data`).
+| To get | Do this |
+|---|---|
+| The AI examiner | Copy `.env.example` to `.env` and add a key. A free Gemini key works, and so does any OpenAI-compatible API. |
+| Everything offline | `OFFLINE=1 docker compose up --build`. It downloads the speech models (1 GB) once. |
+| A live link | [docs/DEPLOY.md](docs/DEPLOY.md) |
 
-To turn on the AI examiner, copy `.env.example` to `.env`, add a key (a free Gemini key works), and run `docker compose up --build` again. The badge at the top right changes from **Demo mode** to **AI examiner on**.
-
----
-
-## The problem
-
-Written assignments no longer prove learning. In an internal survey at IIT Delhi, about [80% of students said they regularly use AI tools](https://theprint.in/india/education/to-use-or-not-is-no-longer-the-question-from-iits-to-du-universities-are-fighting-unethical-ai-use/2639104). Teachers at [Delhi University and NLSIU have added viva voce next to written assignments](https://news.careers360.com/no-ugc-rules-ai-chatbot-chatgpt-nlsiu-bangalore-delhi-university-du-hnlu-amu-shiv-nadar-add-viva-voce-oral-test-policy-assignment), and [engineering professors in Bengaluru now run oral quizzes](https://asianews.network/indian-colleges-alarmed-by-ai-misuse-professors-fight-back-with-oral-quizzes-live-handwritten-exams/) to check who understood.
-
-But a viva for every student takes time no teacher has: India has about [4.5 crore higher-education students and 17.3 lakh teachers (AISHE 2023-24)](https://news.careers360.com/union-ministry-of-education-aishe-2022-23-24-report-higher-education-ger-heis-enrolment-female-ger-stem-students-enrolments). And a student who understands but writes weak English loses marks for language, not for understanding.
-
-**LearnExpress gives every student a short viva, by voice, in their own language, and gives the teacher the result in one screen.**
-
----
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[Student opens the link] --> B[Explains the answer by voice<br/>English or Hindi]
-    B --> C[AI examiner asks one follow-up<br/>about what the student said]
-    C --> D[Student answers by voice]
-    D --> E[Ideas explained / missed<br/>score out of 10]
-    E --> F[Teacher dashboard<br/>class gaps + final marks]
-```
-
-One loop, four roles, all in the same app:
-
-1. **Teacher** creates an assignment (questions plus the key ideas a good answer must explain). The questions and ideas can be dictated by voice.
-2. **Student** opens the shared link on a phone, taps the mic and explains in their own words. The question can be read aloud to them. Words appear live while they speak; with an AI key the full recording is then transcribed word for word (Hinglish and technical terms included), and the student can fix any word before sending. Tapping the mic again adds to the answer.
-3. **AI examiner:** asks one question built on the student's own answer, usually about an idea they skipped. This is what copied answers cannot survive. Then it checks which key ideas were explained.
-4. **Learner:** the result shows which ideas were explained, which ones to learn (with an example of how to say each), and a **Practise this again** button.
-5. **Teacher dashboard:** score spread, a *who understood what* heatmap (every student against every key idea), the ideas most of the class missed, each student's answers and follow-ups, flags (very short, typed instead of spoken, edited after speaking, follow-up skipped), final marks, and a **Download marks (CSV)** button.
-
-### Fair marks, by a published rule
-
-- Every key idea is an equal share of 10 marks.
-- An idea explained only after the follow-up earns **half** its share (the student needed a hint).
-- The AI decides which ideas were explained, but it can only **deduct** from the rule's marks (for wrong facts). It can never give more.
-- Grammar, accent and language are never marked. Hindi, English and Hinglish answers are judged the same way.
-- The AI score is only a guide. **The teacher gives the final marks.**
-
----
-
-## Two modes, same app
-
-| | Demo mode (default) | AI examiner |
-|---|---|---|
-| Needs a key | No | `LLM_API_KEY` |
-| Follow-up question | Asks about the first key idea the student skipped | Written by the AI from the student's own words |
-| Grading | Transparent keyword check (English, Hindi, Hinglish; number words; simple stemming) | AI judges each key idea; marks follow the rule above |
-| Speech to text | Live captions from Chrome's Web Speech API | Live captions, then the full recording is transcribed by the AI, word for word |
-| If the AI is busy or fails | — | Retries, then tries a backup model, then falls back to demo mode (or to the live captions), so a class is never stuck |
-
-Demo mode needs **no key at all**. With an AI key, the same key also does the transcription, so there is no separate speech key.
-
----
-
-## Configuration
-
-All settings are environment variables. Copy `.env.example` to `.env`; Docker Compose reads it automatically.
-
-| Variable | Default | What it does |
-|---|---|---|
-| `LLM_API_KEY` | empty | Key for any OpenAI-compatible chat API. Empty means demo mode. |
-| `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` | API endpoint (Gemini by default; OpenAI, Groq and others also work). |
-| `LLM_MODEL` | `gemini-3.8-flash` | Model used for follow-ups and grading. |
-| `LLM_FALLBACK_MODEL` | `gemini-3.6-flash,gemini-3.5-flash-lite` (with Gemini) | Backup models, comma-separated, tried in order when the main one is busy, out of quota (HTTP 429), too slow, or cannot answer. A model that is out of quota is skipped for a while. |
-| `LLM_TRANSCRIBE_MODEL` | `gemini-3.5-flash-lite` (with Gemini) | Model tried first to turn recorded answers into text (fast, and its own quota), then the models above. |
-| `LLM_TIMEOUT_SECONDS` | `40` | Total time for one AI answer, retries included, before falling back to demo mode. |
-| `PORT` | `3000` | Port the server listens on. |
-| `DATA_DIR` | `/app/data` in Docker | Where the JSON data file is kept. |
-
----
-
-## Built with
-
-- **Backend:** Python 3.13, Flask, Gunicorn. A small JSON-file database with atomic writes (no database server to set up).
-- **Frontend:** plain HTML, CSS and JavaScript. No build step and no framework, so pages stay small and fast on phones.
-- **Voice:** browser Web Speech API for live captions (`en-IN`, `hi-IN`) and text-to-speech; MediaRecorder records the answer, which the browser converts to 16 kHz mono WAV for the AI to transcribe; a live waveform shows the mic is hearing you.
-- **AI:** any OpenAI-compatible chat API, called with a strict JSON reply format and checked before use. With Gemini, the app keeps Google's default temperature, as Google advises for Gemini 3 models, and asks for the least thinking each model accepts (`minimal` where supported, otherwise `low`) so replies stay fast.
-- **Design:** questions are written on a blackboard, answers land in a ruled notebook. Fonts (Anek Devanagari, Kalam) are served by the app itself under the SIL Open Font License, so pages work offline.
-
-```
-app.py                  web server and JSON API
-learnexpress/config.py       settings from environment variables
-learnexpress/evaluator.py    the examiner: follow-up questions, grading, class insights
-learnexpress/keyword_check.py  demo-mode checker (English + Hindi + Hinglish)
-learnexpress/llm.py          small client for OpenAI-compatible APIs
-learnexpress/store.py        JSON-file database with safe writes
-learnexpress/seed_data.py    sample assignments and sample answers
-static/                 pages, styles and browser code (voice.js, student.js, teacher.js)
-tests/test_core.py      40 tests: checker, marking rule, AI path, model ladder and quotas, thinking levels, transcription (mocked), API
-```
-
-Run the tests without Docker:
+Without Docker (Python 3.11 or newer):
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
+python3 -m venv .venv && . .venv/bin/activate      # Windows, in Git Bash: python -m venv .venv && . .venv/Scripts/activate
 pip install -r requirements.txt
-python -m unittest -v
-python app.py            # dev server on http://localhost:3000
+python app.py                # http://localhost:3000
+python -m unittest           # the tests, no internet needed
+python -m eval.run           # the reading benchmark
+
+python -m learnexpress.matcher "Forward bias mein current flow hota hai"   # the rule reader
+python -m learnexpress.speech me.wav                                       # offline speech to text and its speed
 ```
 
----
+## Where things are
 
-## Privacy and limits (honest list)
+```
+audio_core/        the speech detector in C, its Python model, and the build script
+learnexpress/      the examiner: text, matcher, evidence, belief, marking, speech, storage
+app.py             web server and JSON API
+static/            pages and browser code, no framework and no build step
+eval/              questions, 107 labelled answers, benchmark scripts and results
+tests/             unit tests, with a pretend AI provider
+tools/             model download, and a check for a running site
+```
 
-- **No audio is stored.** Only the text is saved. Chrome's live captions send audio to Google's speech service, and with an AI key the recording is also sent to the AI provider to be transcribed, so voice input needs internet. On Gemini's free tier Google may use what it receives to improve its products, so a real class should use a paid key.
-- **Browser support:** voice input works in Google Chrome (desktop and Android). In other browsers students can type in the answer box; typed answers are flagged for the teacher.
-- **The microphone needs HTTPS or localhost.** `localhost` works out of the box; a deployed copy must use HTTPS.
-- **Prototype storage:** one JSON file, one server process. A larger deployment would move to PostgreSQL and add teacher and student logins.
-- A student could read a copied answer aloud. The follow-up question, which depends on what they said, and the teacher's view of answer times and follow-up replies are there to catch exactly that.
+**Built with** Python, C, WebAssembly, ONNX Runtime (through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)), NumPy, SQLite, Flask, plain JavaScript, Docker and GitHub Actions.
 
----
+## Honest limits
 
-## License
+- **Not yet tried with a real class.** The benchmark answers were written for the test, with AI help, and the test speech is synthetic. Real students will be harder.
+- **The AI reader's accuracy depends on the model.** The numbers above are for the rule reader. [A GitHub Action](.github/workflows/ai-benchmark.yml) measures any AI model on the same answers.
+- **Loud rooms are hard.** When people talk nearby, the detector can't tell who the student is, and the recording has to be stopped by hand.
+- **Hints, not proof.** The voice check and the copy check only tell the teacher where to look.
+- **Speaking needs HTTPS or localhost.** With an AI key, or with the browser's captions, the audio goes to the provider. Only the offline mode keeps it on the machine. The app itself never saves audio.
 
-MIT
+## Where it comes from
+
+The first version was built for **India Runs on Voice** (Scaler × Wispr Flow, 2026) and was one of the top 500 finalists out of more than 5,000 teams in Round 2. It asked one follow-up question, counted keywords when no AI was available, and kept its data in a JSON file. This version was rebuilt after the event.
+
+## Licence and credits
+
+MIT, see [LICENSE](LICENSE). The models are downloaded, not part of this repository: Parakeet TDT 0.6B v2 and TitaNet small by NVIDIA (CC BY 4.0), Nemotron 3.5 ASR by NVIDIA (OpenMDW 1.1), all in the versions exported by sherpa-onnx. Fonts: Anek Devanagari by Ek Type and Kalam by the Indian Type Foundry (SIL Open Font License). Test voices: LibriSpeech (CC BY 4.0) and synthetic speech.

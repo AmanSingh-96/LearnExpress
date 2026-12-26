@@ -1,0 +1,11 @@
+{
+ "people": 10,
+ "same": 46,
+ "different": 414,
+ "limit": 0.45,
+ "sameLowest": 0.69,
+ "differentHighest": 0.41,
+ "falseAlarms": 0,
+ "missed": 0,
+ "rtf": 0.018
+}

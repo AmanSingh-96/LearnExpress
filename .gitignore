@@ -3,15 +3,17 @@
 .env.*
 !.env.example
 
-# app data (created at runtime)
+# made while running: the database, downloaded models, the compiled detector for tests
 data/
+models/
+*.so
+*.arm.o
 
 # python
 __pycache__/
 *.pyc
 .venv/
 venv/
-.pytest_cache/
 
 # misc
 *.log

@@ -1,4 +1,3 @@
-
 name: CI
 
 on:
@@ -10,20 +9,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install dependencies
-        run: |
-          python3 -m venv .venv
-          .venv/bin/pip install -r requirements.txt
-      - name: Run unit tests
-        run: .venv/bin/python -m unittest -v
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: pip install -r requirements.txt numpy
+      - name: Unit tests, with the C code compiled and compared to its Python model
+        run: python -m unittest -v
+      - name: The rule reader may not get worse
+        run: python -m eval.run --check
 
-  docker-compose:
+  container:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Start with docker compose (no keys)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Start with docker compose, no keys
         run: docker compose up --build -d
-      - name: Wait for the health check
+      - name: Wait until it is healthy
         run: |
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:3000/api/health; then exit 0; fi
@@ -31,11 +36,10 @@ jobs:
           done
           docker compose logs
           exit 1
-      - name: Main screen loads
-        run: |
-          curl -fsS http://localhost:3000/ | grep -q "LearnExpress"
-          curl -fsS http://localhost:3000/student | grep -q "student.js"
-          curl -fsS http://localhost:3000/api/assignments | grep -q "Unit Step Function"
+      - name: The voice model is in the image
+        run: curl -fsS http://localhost:3000/api/health | grep -q '"voiceCheck":true'
+      - name: Walk through a viva
+        run: pip install requests==2.34.2 && python tools/check_site.py
       - name: Stop
         if: always()
         run: docker compose down -v

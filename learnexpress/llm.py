@@ -9,8 +9,8 @@ LLM_FALLBACK_MODEL (comma-separated), each tried once inside one time budget
 more try at the end. Each Gemini model has its own free quota, so a model that
 answers HTTP 429 "out of quota" is skipped for a while (for the retry time
 Google gives, or 30 minutes when the daily quota is used up) and the next model
-answers instead. A wrong key stops at once, and the app falls back to its
-keyword check. Every failed step is listed in the error, so the cause is clear.
+answers instead. A wrong key stops at once. When nothing works, the caller falls
+back to the rule reader. Every failed step is listed in the error, so the cause is clear.
 
 Gemini 3 models think before they answer; less thinking means a faster reply.
 Not every model accepts every thinking level (gemini-3.8-flash: low, medium,
@@ -29,7 +29,7 @@ BUSY_STATUSES = {429, 500, 502, 503, 504}
 
 
 class LLMError(Exception):
-    """Raised whenever the AI call fails; callers fall back to demo mode."""
+    """Raised whenever the AI call fails; callers fall back to the rule reader."""
 
 
 class BusyError(LLMError):
@@ -60,14 +60,10 @@ TRANSCRIBE_ATTEMPT_SECONDS = 30  # a 3-minute recording takes longer than a text
 TRANSCRIBE_BUDGET_SECONDS = 60
 
 
-def _ladder(first=None):
-    """Models to try, in order, without repeats: an optional first choice, the main model, the backups."""
-    backups = [m.strip() for m in (config.LLM_FALLBACK_MODEL or "").split(",")]
-    ladder = []
-    for model in [first, config.LLM_MODEL, *backups]:
-        if model and model not in ladder:
-            ladder.append(model)
-    return ladder
+def _ladder(first=""):
+    """Models to try, in order, without repeats: optional first choices, the main model, the backups."""
+    names = ",".join([first or "", config.LLM_MODEL, config.LLM_FALLBACK_MODEL or ""]).split(",")
+    return list(dict.fromkeys(name.strip() for name in names if name.strip()))
 
 
 def _quota_wait_seconds(text):
@@ -80,7 +76,7 @@ def _quota_wait_seconds(text):
 
 
 def chat_json(system_prompt, user_prompt):
-    """Ask for one JSON object (follow-up questions and grading)."""
+    """Ask for one JSON object."""
     messages = [
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
